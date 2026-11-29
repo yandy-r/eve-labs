@@ -120,7 +120,7 @@ class PatternRule:
     pattern: str  # Python regex; named groups v [, mask, parent, list, many, ...]
     kind: str  # a fact kind; "" = no fact, role only
     block: str | None = None  # "interface" | "vlan" | "vrf" | "system dns" | ... | None
-    l2: bool = False  # contributes to l2_ports()
+    l2: bool = False  # L2 (VLAN) evidence for role inference
     list_style: Literal["nxos", "ios", "space", "brace"] | None = None
     anchored_keywords: tuple[str, ...] = ()  # documentation + negative-test hints
     negative: tuple[str, ...] = ()  # example lines that must NOT match
@@ -746,10 +746,6 @@ class RuleDialect:
 
     def _is_switch(self, ifaces: Mapping[str, IfaceInfo]) -> bool:
         return any(i.mode in ("access", "trunk") for i in ifaces.values())
-
-    def l2_ports(self, parsed: ParsedConfig) -> list[IfaceInfo]:
-        """Interfaces configured as access or trunk ports."""
-        return [i for i in parsed.ifaces.values() if i.mode in ("access", "trunk")]
 
     def _build_vlan_db(
         self, facts: Sequence[Fact], ifaces: Mapping[str, IfaceInfo]

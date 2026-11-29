@@ -67,7 +67,6 @@ __all__ = [
     "SERVICE_KINDS",
     "ServicesScenario",
     "drop_edit",
-    "map_kind",
     "question_id",
     "service_facts",
 ]
@@ -85,10 +84,6 @@ PARAM_KIND = {"dns": "host", "ntp": "host", "domain": "domain", "probe": "host"}
 TITLE = {"dns": "DNS", "ntp": "NTP", "domain": "domain", "probe": "SLA probe target"}
 CATEGORY = {"dns": "dns", "ntp": "ntp", "domain": "domain", "probe": "ip"}
 ORDER = ("dns", "domain", "ntp", "probe")
-
-
-def map_kind(fact: Fact) -> str | None:
-    return MAP_KIND.get(fact.kind)
 
 
 def question_id(kind: str, old: str) -> str:
