@@ -152,4 +152,4 @@ Releases are trunk-only: tags `vX.Y.Z` cut from `main` by a maintainer. See
 Run the lint and format commands in the table under [Development](#development). Lefthook runs
 `style.sh lint --staged --fix`, `style.sh format --staged`, and `check-labs.py` on commit,
 `style.sh lint` and `make test` on push, and commitlint on the message. To bypass once:
-`git commit --no-verify`.
+`git commit --no-verify` (commit hooks) or `git push --no-verify` (push hooks).
