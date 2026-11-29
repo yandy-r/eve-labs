@@ -72,9 +72,6 @@ class Layout:
     def __post_init__(self) -> None:
         self._starts = [ln.start for ln in self.lines]
 
-    def line_text(self, line: Line) -> str:
-        return self.text[line.start : line.end]
-
     def line_at(self, offset: int) -> Line | None:
         """The scan unit containing ``offset`` (None for gaps, e.g. html tags)."""
         i = bisect_right(self._starts, offset) - 1

@@ -43,7 +43,6 @@ __all__ = [
     "find_ipv6",
     "hostmask_to_prefix",
     "html_text_regions",
-    "is_netmask",
     "mask_form_of",
     "mask_prefix",
     "mask_prefix_as",
@@ -115,10 +114,6 @@ def netmask_to_prefix(mask: str) -> int | None:
     if inverted & (inverted + 1):
         return None
     return 32 - inverted.bit_length()
-
-
-def is_netmask(mask: str) -> bool:
-    return netmask_to_prefix(mask) is not None
 
 
 def hostmask_to_prefix(mask: str) -> int | None:

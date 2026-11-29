@@ -5,7 +5,7 @@ bytes, proves that only the planned bytes changed, and writes them safely:
 
 * :func:`preflight` - plan freshness (sha256), running nodes,
   the ``.localize/lock``, git cleanliness, ownership/writability.
-* :func:`apply_plans` / :func:`apply_plan` - one transaction per lab: backup,
+* :func:`apply_plans` - one transaction per lab: backup,
   build new bytes, stage a full copy (lab + sidecar dirs) in a temp dir,
   validate it (:func:`validate_written`, mirrors, ``check-labs``, the injected
   re-scan hook), write temps next to the originals preserving mode/owner,
@@ -85,7 +85,6 @@ __all__ = [
     "FileChange",
     "LabResult",
     "RunRecord",
-    "apply_plan",
     "apply_plans",
     "build_changes",
     "list_runs",
@@ -1546,11 +1545,6 @@ def apply_plans(plans: Sequence[Plan], opts: ApplyOptions) -> RunRecord:
             if res.status in ("failed", "skipped") and not opts.continue_on_error:
                 stop = True
     return record
-
-
-def apply_plan(plan: Plan, opts: ApplyOptions) -> RunRecord:
-    """Apply one plan (see :func:`apply_plans`)."""
-    return apply_plans([plan], opts)
 
 
 def _user() -> str:

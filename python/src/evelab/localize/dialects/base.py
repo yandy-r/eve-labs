@@ -158,10 +158,6 @@ class PatternRule:
             return "trunk_allowed"
         return None
 
-    def matches_line(self, line: str) -> bool:
-        """True if the rule's regex matches somewhere in ``line``."""
-        return self.regex().search(line) is not None
-
 
 @dataclass(frozen=True)
 class RenderCtx:

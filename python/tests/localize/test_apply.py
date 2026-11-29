@@ -394,8 +394,8 @@ class ApplyTest(unittest.TestCase):
             )
             return []
 
-        rec = ap.apply_plan(
-            plan,
+        rec = ap.apply_plans(
+            [plan],
             env.opts(rescan=rescan, state_extra={env.raw.lab_id: {"values": {"a": 1}}}),
         )
         self.assertTrue(rec.ok, rec.findings)
@@ -432,13 +432,13 @@ class ApplyTest(unittest.TestCase):
 
     def test_second_run_same_answers_is_noop(self) -> None:
         env = Env(self)
-        ap.apply_plan(self.full_plan(env), env.opts())
+        ap.apply_plans([self.full_plan(env)], env.opts())
         env2 = Env.__new__(Env)
         env2.__dict__.update(env.__dict__)
         env2.raw = RawLab.read(env.lab)
         env2.edits, env2.n = [], 0
         env2.blob("startup", "1", "dot1Q 1250", "dot1Q 1250")
-        rec = ap.apply_plan(env2.plan(), env.opts())
+        rec = ap.apply_plans([env2.plan()], env.opts())
         self.assertEqual(rec.labs[0].status, "unchanged")
         self.assertFalse(rec.journaled)
 
@@ -448,7 +448,7 @@ class ApplyTest(unittest.TestCase):
         with open(env.lab, "ab") as fh:
             fh.write(b"\n")
         before = env.lab.read_bytes()
-        rec = ap.apply_plan(plan, env.opts())
+        rec = ap.apply_plans([plan], env.opts())
         self.assertEqual(rec.labs[0].status, "skipped")
         self.assertEqual(rec.exit_code, 4)
         self.assertEqual(env.lab.read_bytes(), before)
@@ -458,7 +458,7 @@ class ApplyTest(unittest.TestCase):
         env = Env(self)
         plan = self.full_plan(env)
         before = {p: p.read_bytes() for p in env.dir.rglob("*") if p.is_file()}
-        rec = ap.apply_plan(plan, env.opts(rescan=lambda staged, p: 2))
+        rec = ap.apply_plans([plan], env.opts(rescan=lambda staged, p: 2))
         self.assertEqual(rec.labs[0].status, "failed")
         self.assertEqual(rec.exit_code, 5)
         self.assertIn("VALIDATION_RESCAN", [f.code for f in rec.findings])
@@ -468,7 +468,7 @@ class ApplyTest(unittest.TestCase):
     def test_mirror_broken(self) -> None:
         env = Env(self)
         env.blob("startup", "4", "10.100.51.31/24", "10.9.9.31/24")
-        rec = ap.apply_plan(env.plan(), env.opts())
+        rec = ap.apply_plans([env.plan()], env.opts())
         self.assertEqual(rec.labs[0].status, "failed")
         self.assertIn("VALIDATION_MIRROR", [f.code for f in rec.findings])
 
@@ -478,7 +478,7 @@ class ApplyTest(unittest.TestCase):
         shutil.copyfile(env.lab, twin)
         env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
         before = env.lab.read_bytes()
-        rec = ap.apply_plan(env.plan(), env.opts(check_labs_peers=[twin]))
+        rec = ap.apply_plans([env.plan()], env.opts(check_labs_peers=[twin]))
         self.assertIn("VALIDATION_CHECK_LABS", [f.code for f in rec.findings])
         self.assertEqual(env.lab.read_bytes(), before)
 
@@ -496,7 +496,7 @@ class ApplyTest(unittest.TestCase):
             real(src, dst)  # type: ignore[arg-type]
 
         with mock.patch.object(ap.os, "replace", flaky):
-            rec = ap.apply_plan(plan, env.opts())
+            rec = ap.apply_plans([plan], env.opts())
         self.assertEqual(rec.labs[0].status, "failed")
         self.assertIn("WRITE_FAILED", [f.code for f in rec.findings])
         after = {p: p.read_bytes() for p in env.dir.rglob("*") if p.is_file()}
@@ -505,7 +505,7 @@ class ApplyTest(unittest.TestCase):
     def test_crlf_sidecar_preserved(self) -> None:
         env = Env(self, "crlf_sidecar")
         env.sidecar("crlf_sidecar_cfgs/2_fw1.txt", "10.100.51.21", "10.9.9.21", "2")
-        rec = ap.apply_plan(env.plan(), env.opts())
+        rec = ap.apply_plans([env.plan()], env.opts())
         self.assertTrue(rec.ok, rec.findings)
         data = (env.dir / "crlf_sidecar_cfgs/2_fw1.txt").read_bytes()
         self.assertIn(b"10.9.9.21 255.255.255.0\r\n", data)
@@ -529,7 +529,7 @@ class ApplyTest(unittest.TestCase):
     def test_lock_held_raises(self) -> None:
         env = Env(self)
         with Lock(env.state / "lock"), self.assertRaises(PreconditionError):
-            ap.apply_plan(env.plan(), env.opts())
+            ap.apply_plans([env.plan()], env.opts())
 
 
 class UndoTest(unittest.TestCase):
@@ -541,7 +541,7 @@ class UndoTest(unittest.TestCase):
             p: p.read_bytes() for p in self.env.dir.rglob("*") if p.is_file()
         }
         os.chmod(self.env.lab, 0o640)
-        self.rec = ap.apply_plan(self.env.plan(), self.env.opts())
+        self.rec = ap.apply_plans([self.env.plan()], self.env.opts())
         self.assertTrue(self.rec.ok, self.rec.findings)
 
     def test_undo_restores(self) -> None:
@@ -584,7 +584,7 @@ class CopyModeTest(unittest.TestCase):
         out.mkdir()
         before = {p: p.read_bytes() for p in env.dir.rglob("*") if p.is_file()}
         opts = env.opts(out_dir=out, check_labs_peers=[env.lab])
-        rec = ap.apply_plan(env.plan(), opts)
+        rec = ap.apply_plans([env.plan()], opts)
         self.assertTrue(rec.ok, rec.findings)
         self.assertEqual(rec.mode, "out")
         after = {p: p.read_bytes() for p in env.dir.rglob("*") if p.is_file()}
@@ -599,7 +599,7 @@ class CopyModeTest(unittest.TestCase):
         )
         self.assertNotIn(env.raw.lab_id, ap.load_state(opts))
         # re-run: same id reused, nothing to do
-        rec2 = ap.apply_plan(env.plan(), opts)
+        rec2 = ap.apply_plans([env.plan()], opts)
         self.assertEqual(rec2.labs[0].status, "unchanged")
         self.assertEqual(RawLab.read(out / env.lab.name).lab_id, copy.lab_id)
         # undo deletes created copies
@@ -644,7 +644,7 @@ class GitStateTest(unittest.TestCase):
 
     def test_own_localization_counts_clean(self) -> None:
         self.env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
-        rec = ap.apply_plan(self.env.plan(), self.opts)
+        rec = ap.apply_plans([self.env.plan()], self.opts)
         self.assertTrue(rec.ok, rec.findings)
         env2 = Env.__new__(Env)
         env2.__dict__.update(self.env.__dict__)
@@ -658,7 +658,7 @@ class GitStateTest(unittest.TestCase):
         plan = self.env.plan()
         nob = ap.ApplyOptions(**{**self.opts.__dict__, "no_backup": True})
         self.assertEqual(blocking(ap.preflight([plan], nob)), [])
-        rec = ap.apply_plan(plan, nob)
+        rec = ap.apply_plans([plan], nob)
         self.assertTrue(rec.ok, rec.findings)
         info = next(iter(rec.labs[0].files.values()))
         self.assertIsNone(info["backup"])

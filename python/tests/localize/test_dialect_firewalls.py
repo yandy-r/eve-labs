@@ -390,7 +390,7 @@ class TestContextTokens(unittest.TestCase):
             for rule in d.context_rules:
                 for neg in rule.negative:
                     with self.subTest(dialect=d.name, rule=rule.id, line=neg):
-                        self.assertFalse(rule.matches_line(neg))
+                        self.assertEqual(rule.tokens(neg, 0, len(neg)), [])
 
     def test_bad_context_rule(self) -> None:
         with self.assertRaises(ValueError):

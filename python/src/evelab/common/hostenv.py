@@ -516,10 +516,6 @@ class Lock:
             raise ValueError("fcntl is not available on this platform")
         self._fd: int | None = None
 
-    @property
-    def held(self) -> bool:
-        return self._fd is not None
-
     def _holder(self) -> str:
         text = _read(self.path)
         if text and text.split()[0].isdigit():

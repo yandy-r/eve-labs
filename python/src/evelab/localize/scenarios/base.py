@@ -326,9 +326,6 @@ class SubnetMap:
     def covers(self, ip: IPv4Address) -> bool:
         return ip in self.old
 
-    def fits(self) -> bool:
-        return self.new.num_addresses >= self.old.num_addresses
-
     def map_host(self, ip: IPv4Address) -> IPv4Address | None:
         """``new.network + (ip - old.network)``; None when outside / not fitting."""
         if ip not in self.old:
@@ -337,21 +334,6 @@ class SubnetMap:
         if off >= self.new.num_addresses:
             return None
         return IPv4Address(int(self.new.network_address) + off)
-
-    def map_net(self, net: IPv4Network) -> IPv4Network | None:
-        """Map a network inside ``old`` (e.g. a route to the segment subnet)."""
-        if not net.subnet_of(self.old):
-            return None
-        base = self.map_host(net.network_address)
-        if base is None:
-            return None
-        plen = net.prefixlen + (self.new.prefixlen - self.old.prefixlen)
-        if plen < 0 or plen > 32:
-            return None
-        try:
-            return IPv4Network(f"{base}/{plen}")
-        except ValueError:
-            return None
 
 
 @dataclass

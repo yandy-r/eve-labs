@@ -72,10 +72,6 @@ class Topology:
         """``"NONE"`` when the lab has no cloud network (nothing to localize)."""
         return "NONE" if not self.clouds else "CLOUDS"
 
-    def cloud_ports(self) -> list[Port]:
-        """Direct cloud attachments (every port cabled to a cloud network)."""
-        return [p for nid in self.clouds for p in self.ports_by_net.get(nid, [])]
-
     def peers(self, port: Port) -> list[Port]:
         """Other ports on the same network."""
         return [p for p in self.ports_by_net.get(port.network_id, []) if p != port]
