@@ -290,11 +290,6 @@ def worst(codes: Iterable[int]) -> int:
     return next((c for c in EXIT_PRIORITY if c in cs), 0)
 
 
-find_root = labfiles.find_root
-all_labs = labfiles.all_labs
-_rel = labfiles.rel_path
-
-
 def resolve_labs(sess: Session, names: Sequence[str]) -> list[Path]:
     """Paths for LAB arguments (:func:`~evelab.common.labfiles.resolve_lab_names`)."""
     return labfiles.resolve_lab_names(sess.root, names)
@@ -312,10 +307,10 @@ def select_labs(sess: Session, *, default_all: bool = False) -> list[Path]:
     a = sess.args
     names = list(a.labs) + list(a.lab)
     if a.all or (default_all and not names):
-        return [p.resolve() for p in all_labs(sess.root)]
+        return [p.resolve() for p in labfiles.all_labs(sess.root)]
     if names:
         return resolve_labs(sess, names)
-    labs = all_labs(sess.root)
+    labs = labfiles.all_labs(sess.root)
     if not labs:
         raise LocalizeError(f"no labs under {sess.root}", code="NO_LAB")
     state = _load_state(sess)
@@ -324,16 +319,18 @@ def select_labs(sess: Session, *, default_all: bool = False) -> list[Path]:
         n = _cloud_count(p)
         lab_id = manifest.read_lab_id(p) or ""
         if n is None:
-            rows.append(PickerRow(_rel(sess.root, p), "unreadable", False))
+            rows.append(PickerRow(labfiles.rel_path(sess.root, p), "unreadable", False))
         elif n == 0:
-            rows.append(PickerRow(_rel(sess.root, p), "nothing to localize", False))
+            rows.append(
+                PickerRow(labfiles.rel_path(sess.root, p), "nothing to localize", False)
+            )
         else:
             st = f"{n} cloud network{'s' if n != 1 else ''}"
             if manifest.manifest_path_for(p).is_file():
                 st += ", manifest"
             if state.get(lab_id, {}).get("localized"):
                 st += ", localized"
-            rows.append(PickerRow(_rel(sess.root, p), st))
+            rows.append(PickerRow(labfiles.rel_path(sess.root, p), st))
     picked = sess.ui.pick_labs(rows)
     return [labs[i].resolve() for i in picked]
 
@@ -406,7 +403,7 @@ def check_recorded_dialects(rel: str, entry: Mapping[str, Any] | None) -> None:
 
 
 def load_lab(sess: Session, path: Path) -> LabCtx:
-    lc = LabCtx(path=path, rel=_rel(sess.root, path))
+    lc = LabCtx(path=path, rel=labfiles.rel_path(sess.root, path))
     try:
         lc.lab = RawLab.read(path)
     except LocalizeError as exc:
@@ -479,7 +476,7 @@ def _repo_answer_prefixes(sess: Session) -> set[str]:
     from .scenarios import SCENARIOS
 
     out = set(SCENARIOS)
-    for path in all_labs(sess.root):
+    for path in labfiles.all_labs(sess.root):
         mpath = manifest.manifest_path_for(path)
         if not mpath.is_file():
             continue
@@ -572,7 +569,7 @@ def load_inputs(sess: Session) -> None:
     if a.legacy == "ask":
         sess.ans.policy.legacy_scopes = "ask"
     if toml_paths and sess.ui.verbosity >= 0 and not a.json:
-        names = ", ".join(_rel(sess.root, p) for p in toml_paths)
+        names = ", ".join(labfiles.rel_path(sess.root, p) for p in toml_paths)
         nseg = len(sess.ans.segments)
         nmap = sum(len(v) for v in sess.ans.maps.values())
         host = hostenv.bridges_summary(hostenv.list_bridges(sys_net=sess.rt.sys_net))
@@ -1602,7 +1599,7 @@ def make_rescan(
 def _report_run(sess: Session, rec: apply.RunRecord) -> None:
     ui = sess.ui
     for r in rec.labs:
-        rel = _rel(sess.root, r.lab)
+        rel = labfiles.rel_path(sess.root, r.lab)
         status = r.status
         if status == "localized" and sess.cmd == "revert":
             status = "reverted"
@@ -1939,7 +1936,7 @@ def cmd_undo(sess: Session) -> None:
     run_id = sess.args.labs[0] if sess.args.labs else None
     restored = apply.undo(run_id, apply_options(sess))
     for p in restored:
-        sess.ui.out(f"  restored {_rel(sess.root, p)}")
+        sess.ui.out(f"  restored {labfiles.rel_path(sess.root, p)}")
     sess.ui.out(f"Undo done: {len(restored)} file(s).")
 
 
@@ -2063,7 +2060,7 @@ def check_example(sess: Session, loaded: Sequence[LabCtx] = ()) -> Finding | Non
         return Finding(
             "STALE_EXAMPLE",
             "error",
-            f"{_rel(sess.root, path)} is stale: run "
+            f"{labfiles.rel_path(sess.root, path)} is stale: run "
             "'eve-localize profile --example'",
         )
     return None
@@ -2116,7 +2113,7 @@ def example_profile_text(sess: Session, loaded: Sequence[LabCtx] = ()) -> str:
         for lc in loaded
         if same_opts and lc.analysis is not None and lc.manifest is not None
     }
-    for path in all_labs(sess.root):
+    for path in labfiles.all_labs(sess.root):
         lc = reuse.get(path.resolve())
         if lc is not None:
             m, a = lc.manifest, lc.analysis
@@ -2125,7 +2122,9 @@ def example_profile_text(sess: Session, loaded: Sequence[LabCtx] = ()) -> str:
             try:
                 m = manifest.find_for(path)
             except LocalizeError as exc:
-                raise LocalizeError(f"{_rel(sess.root, path)}: {exc}") from exc
+                raise LocalizeError(
+                    f"{labfiles.rel_path(sess.root, path)}: {exc}"
+                ) from exc
             if m is None:
                 continue
             a = analyse(RawLab.read(path), m)
@@ -2165,7 +2164,7 @@ def cmd_discover(sess: Session) -> None:
         raise LocalizeError("discover needs LAB (or --all)", code="NO_LAB")
     state = _load_state(sess)
     for path in select_labs(sess):
-        rel = _rel(sess.root, path)
+        rel = labfiles.rel_path(sess.root, path)
         lab = RawLab.read(path)
         mpath = manifest.manifest_path_for(path)
         previous: Manifest | None = None
@@ -2186,14 +2185,13 @@ def cmd_discover(sess: Session) -> None:
         text = manifest.generate(an, previous)
         if a.update:
             _write_text(mpath, text)
-            ui.out(f"Updated {_rel(sess.root, mpath)}: review the diff and commit")
+            shown = labfiles.rel_path(sess.root, mpath)
+            ui.out(f"Updated {shown}: review the diff and commit")
         elif a.write:
             dpath = manifest.draft_path_for(path)
             _write_text(dpath, text)
-            ui.out(
-                f"Wrote {_rel(sess.root, dpath)}: review it, then rename to "
-                f"{mpath.name}"
-            )
+            shown = labfiles.rel_path(sess.root, dpath)
+            ui.out(f"Wrote {shown}: review it, then rename to {mpath.name}")
         else:
             (sess.rt.stdout or sys.stdout).write(text)
 
@@ -2300,7 +2298,7 @@ def cmd_profile(sess: Session) -> None:
         target = sess.root / EXAMPLE_PROFILE
         target.parent.mkdir(parents=True, exist_ok=True)
         _write_text(target, text)
-        ui.out(f"Wrote {_rel(sess.root, target)}")
+        ui.out(f"Wrote {labfiles.rel_path(sess.root, target)}")
         return
     if a.wizard:
         return profile_wizard(sess)
@@ -2335,7 +2333,7 @@ def profile_wizard(sess: Session) -> None:
     target = sess.args.save_answers or (sess.root / DEFAULT_PROFILE)
     target.parent.mkdir(parents=True, exist_ok=True)
     profile.save_answers(target, prof, include_secrets=sess.args.save_secrets)
-    ui.out(f"Profile saved to {_rel(sess.root, target)}")
+    ui.out(f"Profile saved to {labfiles.rel_path(sess.root, target)}")
 
 
 HANDLERS: dict[str, Callable[[Session], None]] = {
@@ -2394,7 +2392,7 @@ def main(argv: Sequence[str] | None = None, runtime: Runtime | None = None) -> i
         getpass_fn=rt.getpass_fn,
     )
     try:
-        root = find_root(args.root)
+        root = labfiles.find_root(args.root)
         state_dir = args.state_dir.resolve() if args.state_dir else root / ".localize"
         sess = Session(cmd, args, ui, rt, root, state_dir)
         load_plugins(sess)

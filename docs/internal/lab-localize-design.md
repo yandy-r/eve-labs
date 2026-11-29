@@ -2189,7 +2189,7 @@ review section.
   holding the labs, sidecars and committed manifests, with fake host probes (`/sys/class/net` offers
   pnet0/2/4/5/6, nat0/1). `<stem>.answers.toml` = site-B profile keyed by the manifest site keys (no-cloud labs carry a
   trivial `[map.dns]` only). Helpers: `tests/localize/goldlib.py` (Tree, golden_docs, protected_doc),
-  `tests/localize/realtexts.py` (decoded real configs via unl + codec; replaces the old `/tmp/an` dumps).
+  `tests/localize/realtexts.py` (decoded real configs via unl + codec).
 - Site B changes segments and service maps only; scenario answers (site_routes, bgp_upstream, azure_s2s, secrets)
   stay at their defaults because `revert` restores segments + service maps only.
 - "Only planned spans changed" is asserted by the apply engine's own validation; the test adds ET element counts,

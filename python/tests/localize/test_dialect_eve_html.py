@@ -12,7 +12,7 @@ from evelab.localize.dialects._common import LABEL_TOKEN
 from evelab.localize.dialects.generic import attach_iface_blocks
 from evelab.localize.model import Span
 
-from .t11_real import textobjects
+from .realtexts import textobjects
 from .test_dialect_contract import DialectContractMixin, make_ct
 
 

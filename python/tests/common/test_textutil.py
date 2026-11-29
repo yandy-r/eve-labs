@@ -455,7 +455,11 @@ class TestRealDumps(unittest.TestCase):
     def test_every_token_is_valid_and_bounded(self) -> None:
         import ipaddress
 
-        for name in ("sdwan.txt", "junos.txt", "azure_asa_vpn.txt"):
+        for name in (
+            "vxlan_evpn_multi-site_sdwan_only",
+            "vxlan_evpn_multi-site_junos",
+            "azure_asa_vpn",
+        ):
             text = self.read(name)
             for tok in find_ipv4(text):
                 ipaddress.IPv4Address(tok.value)
@@ -468,7 +472,7 @@ class TestRealDumps(unittest.TestCase):
                     self.assertGreaterEqual(tok.mask.span.start, tok.span.end)
 
     def test_masks_found_on_address_lines(self) -> None:
-        text = self.read("azure_asa_vpn.txt")
+        text = self.read("azure_asa_vpn")
         lines = [ln for ln in text.splitlines() if ln.startswith(" ip address ")]
         self.assertTrue(lines)
         for ln in lines:
@@ -477,13 +481,13 @@ class TestRealDumps(unittest.TestCase):
                 self.assertIsNotNone(toks[0].mask, ln)
 
     def test_junos_slash_masks(self) -> None:
-        text = self.read("junos.txt")
+        text = self.read("vxlan_evpn_multi-site_junos")
         found = [t for t in find_ipv4(text) if t.mask and t.mask.form == "prefix"]
         self.assertTrue(found)
         self.assertTrue(any(t.mask and t.mask.prefix == 20 for t in found))
 
     def test_no_look_alike_ipv6_in_ios_nxos_dumps(self) -> None:
-        text = self.read("sdwan.txt")
+        text = self.read("vxlan_evpn_multi-site_sdwan_only")
         for tok in find_ipv6(text):
             import ipaddress
 
@@ -492,7 +496,7 @@ class TestRealDumps(unittest.TestCase):
     def test_nxos_vlan_lists_parse(self) -> None:
         import re
 
-        text = self.read("bb.txt")
+        text = self.read("vxlan_evpn_multi-site_with_backbone")
         seen = 0
         for m in re.finditer(
             r"^\s*(?:vlan|switchport trunk allowed vlan(?: add)?) ([\d,\-]+)$",

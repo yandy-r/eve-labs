@@ -2114,11 +2114,6 @@ class TestBlocksMisc(unittest.TestCase):
 # --------------------------------------------------------------------------- #
 
 
-def dump_sections(name: str) -> list[tuple[str, str]]:
-    """Decoded config blobs of a real lab (unl + codec), see ``realtexts``."""
-    return realtexts.sections(name)
-
-
 class TestBlocksRealData(unittest.TestCase):
     def check_layout(self, text: str, style: str) -> blocks.Layout:
         lay = blocks.split(text, style)
@@ -2136,14 +2131,14 @@ class TestBlocksRealData(unittest.TestCase):
     def test_all_sections_all_styles(self) -> None:
         count = 0
         for name in (
-            "sdwan.txt",
-            "bb.txt",
-            "junos.txt",
-            "azure_asa_vpn.txt",
-            "lab1-ei-v01.txt",
-            "cisco_nexus_9000v_vpc_concept_lab.txt",
+            "vxlan_evpn_multi-site_sdwan_only",
+            "vxlan_evpn_multi-site_with_backbone",
+            "vxlan_evpn_multi-site_junos",
+            "azure_asa_vpn",
+            "lab1-ei-v01",
+            "cisco_nexus_9000v_vpc_concept_lab",
         ):
-            for _header, text in dump_sections(name):
+            for _header, text in realtexts.sections(name):
                 for style in blocks.STYLES:
                     self.check_layout(text, style)
                 count += 1
@@ -2151,7 +2146,7 @@ class TestBlocksRealData(unittest.TestCase):
 
     def test_backbone_orphan_interface_and_syslog(self) -> None:
         found_orphan = found_syslog = False
-        for _, text in dump_sections("bb.txt"):
+        for _, text in realtexts.sections("vxlan_evpn_multi-site_with_backbone"):
             lay = self.check_layout(text, "indent")
             found_orphan |= any(b.orphan for b in lay.blocks)
             found_syslog |= any(ln.skip == "syslog" for ln in lay.lines)
@@ -2162,12 +2157,12 @@ class TestBlocksRealData(unittest.TestCase):
         self.assertTrue(found_syslog)
 
     def test_clean_sections_have_no_orphans(self) -> None:
-        for header, text in dump_sections("sdwan.txt"):
+        for header, text in realtexts.sections("vxlan_evpn_multi-site_sdwan_only"):
             lay = blocks.split(text, "indent")
             self.assertFalse(any(b.orphan for b in lay.blocks), header)
 
     def test_nxos_interface_blocks(self) -> None:
-        for header, text in dump_sections("sdwan.txt"):
+        for header, text in realtexts.sections("vxlan_evpn_multi-site_sdwan_only"):
             lay = blocks.split(text, "indent")
             names = [b.name for b in lay.blocks if b.kind == "interface"]
             if "dc1-leaf2" in header:
@@ -2176,7 +2171,7 @@ class TestBlocksRealData(unittest.TestCase):
 
     def test_junos_paths(self) -> None:
         paths: set[str] = set()
-        for _, text in dump_sections("junos.txt"):
+        for _, text in realtexts.sections("vxlan_evpn_multi-site_junos"):
             paths.update(b.path for b in blocks.split(text, "brace").blocks)
         self.assertTrue(
             any(p.startswith("interfaces/") and "/unit " in p for p in paths)
@@ -2185,7 +2180,8 @@ class TestBlocksRealData(unittest.TestCase):
     def test_fortios_blocks_on_forti_sidecar_like_text(self) -> None:
         forti = [
             t
-            for h, t in dump_sections("sdwan.txt") + dump_sections("azure_asa_vpn.txt")
+            for h, t in realtexts.sections("vxlan_evpn_multi-site_sdwan_only")
+            + realtexts.sections("azure_asa_vpn")
             if "config system interface" in t
         ]
         for text in forti:
@@ -2195,7 +2191,7 @@ class TestBlocksRealData(unittest.TestCase):
     def test_toy_dialect_parses_real_ios_without_error(self) -> None:
         d = ToyIOS()
         n = 0
-        for _, text in dump_sections("bb.txt"):
+        for _, text in realtexts.sections("vxlan_evpn_multi-site_with_backbone"):
             parsed = d.parse(make_ct(text, "toyios"))
             for f in parsed.facts:
                 self.assertEqual(text[f.span.start : f.span.end], f.value)
