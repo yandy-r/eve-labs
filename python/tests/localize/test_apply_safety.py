@@ -41,7 +41,7 @@ class ShaRecheckTest(unittest.TestCase):
             env.lab.write_bytes(data)
             return []
 
-        rec = ap.apply_plan(plan, env.opts(rescan=eve_saves))
+        rec = ap.apply_plans([plan], env.opts(rescan=eve_saves))
         res = rec.labs[0]
         self.assertEqual(res.status, "skipped")
         self.assertEqual(rec.exit_code, 4)
@@ -69,7 +69,7 @@ class ShaRecheckTest(unittest.TestCase):
 
         lab_before = env.lab.read_bytes()
         with mock.patch.object(ap.os, "replace", replace_then_eve):
-            rec = ap.apply_plan(plan, env.opts())
+            rec = ap.apply_plans([plan], env.opts())
         self.assertEqual(rec.labs[0].status, "skipped")
         self.assertIn("SHA_DRIFT", [f.code for f in rec.findings])
         self.assertEqual(env.lab.read_bytes(), lab_before)  # rolled back
@@ -89,7 +89,7 @@ class ShaRecheckTest(unittest.TestCase):
         env = Env(self)
         env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
         env.sidecar("basic_cfgs/3_fw1.txt", "10.100.51.21", "10.9.9.21")
-        rec = ap.apply_plan(env.plan(), env.opts())
+        rec = ap.apply_plans([env.plan()], env.opts())
         self.assertTrue(rec.ok, rec.findings)
         entry = ap.list_runs(env.opts())[-1]["labs"][env.raw.lab_id]
         side_key = str((env.dir / "basic_cfgs/3_fw1.txt").resolve())
@@ -114,7 +114,7 @@ class CopyModeSafetyTest(unittest.TestCase):
         self.assertIn(
             "OUT_IS_SOURCE", [f.code for f in ap.preflight([env.plan()], opts)]
         )
-        rec = ap.apply_plan(env.plan(), opts)
+        rec = ap.apply_plans([env.plan()], opts)
         self.assertEqual(rec.labs[0].status, "skipped")
         self.assertEqual(rec.exit_code, 4)
         self.assertIn("OUT_IS_SOURCE", [f.code for f in rec.findings])
@@ -133,11 +133,11 @@ class CopyModeSafetyTest(unittest.TestCase):
         )
         env.add_proc(4242, ["qemu-system-x86_64", f"/opt/unetlab/tmp/0/{other}/1"])
         dest_before = dest.read_bytes()
-        rec = ap.apply_plan(env.plan(), env.opts(out_dir=out))
+        rec = ap.apply_plans([env.plan()], env.opts(out_dir=out))
         self.assertEqual(rec.labs[0].status, "skipped", rec.findings)
         self.assertIn("RUNNING_NODES", [f.code for f in rec.findings])
         self.assertEqual(dest.read_bytes(), dest_before)
-        rec = ap.apply_plan(env.plan(), env.opts(out_dir=out, force_running=True))
+        rec = ap.apply_plans([env.plan()], env.opts(out_dir=out, force_running=True))
         self.assertTrue(rec.ok, rec.findings)
         self.assertEqual(RawLab.read(dest).lab_id, other)  # re-run keeps its id
 
@@ -180,7 +180,7 @@ class CopyModeSafetyTest(unittest.TestCase):
         out.mkdir()
         shutil.copyfile(env.lab, out / env.lab.name)  # plain copy: same id
         opts = env.opts(out_dir=out, check_labs_peers=[env.lab])
-        rec = ap.apply_plan(env.plan(), opts)
+        rec = ap.apply_plans([env.plan()], opts)
         self.assertTrue(rec.ok, rec.findings)
         self.assertIn("DEST_ID_DUPLICATE", [f.code for f in rec.findings])
         new_id = RawLab.read(out / env.lab.name).lab_id
@@ -232,7 +232,7 @@ class PerLabJournalTest(unittest.TestCase):
             mock.patch.object(ap.os, "replace", interrupted),
             self.assertRaises(KeyboardInterrupt),
         ):
-            ap.apply_plan(env.plan(), env.opts())
+            ap.apply_plans([env.plan()], env.opts())
         self.assertEqual(_files(env.dir), before)
 
 
@@ -244,13 +244,13 @@ class StateMergeTest(unittest.TestCase):
         env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
         lid = env.raw.lab_id
         extra = {lid: {"baseline": {"s": {"bridge": "pnet0"}}, "baseline_maps": {}}}
-        ap.apply_plan(env.plan(), env.opts(state_extra=extra))
+        ap.apply_plans([env.plan()], env.opts(state_extra=extra))
         env2 = Env.__new__(Env)
         env2.__dict__.update(env.__dict__)
         env2.raw = RawLab.read(env.lab)
         env2.edits, env2.n = [], 0
         env2.blob("startup", "1", "dot1Q 1250", "dot1Q 1260")
-        rec = ap.apply_plan(env2.plan(), env.opts())
+        rec = ap.apply_plans([env2.plan()], env.opts())
         self.assertTrue(rec.ok, rec.findings)
         entry = ap.load_state(env.opts())[lid]
         self.assertEqual(entry["baseline"], {"s": {"bridge": "pnet0"}})
@@ -303,8 +303,8 @@ class RelativeBackupDirTest(unittest.TestCase):
         cwd = os.getcwd()
         self.addCleanup(os.chdir, cwd)
         os.chdir(work)
-        rec = ap.apply_plan(
-            env.plan(), env.opts(backup_dir=Path("bk"), state_dir=Path("st"))
+        rec = ap.apply_plans(
+            [env.plan()], env.opts(backup_dir=Path("bk"), state_dir=Path("st"))
         )
         self.assertTrue(rec.ok, rec.findings)
         state_dir = work / "st"

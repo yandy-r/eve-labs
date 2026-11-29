@@ -12,7 +12,6 @@ from evelab.common.textutil import (
     find_ipv6,
     hostmask_to_prefix,
     html_text_regions,
-    is_netmask,
     mask_form_of,
     mask_prefix,
     mask_render,
@@ -198,10 +197,9 @@ class TestMasks(unittest.TestCase):
             prefix_to_netmask(33)
 
     def test_netmask_validation(self) -> None:
-        self.assertTrue(is_netmask("255.255.255.0"))
-        self.assertFalse(is_netmask("255.0.255.0"))
-        self.assertFalse(is_netmask("0.0.0.255"))
-        self.assertFalse(is_netmask("garbage"))
+        self.assertIsNone(netmask_to_prefix("255.0.255.0"))
+        self.assertIsNone(netmask_to_prefix("0.0.0.255"))
+        self.assertIsNone(netmask_to_prefix("garbage"))
         self.assertIsNone(netmask_to_prefix("255.255.255.1"))
 
     def test_hostmask(self) -> None:

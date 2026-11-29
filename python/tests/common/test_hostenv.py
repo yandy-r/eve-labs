@@ -317,15 +317,13 @@ class LockTests(TempTree):
     @unittest.skipIf(hostenv.fcntl is None, "fcntl unavailable")
     def test_flock_exclusive_and_release(self) -> None:
         path = self.root / ".localize" / "lock"
-        with hostenv.exclusive_lock(path) as lk:
-            self.assertTrue(lk.held)
+        with hostenv.exclusive_lock(path):
             self.assertEqual(path.read_text().strip(), str(os.getpid()))
             with self.assertRaises(PreconditionError) as cm:
                 hostenv.exclusive_lock(path).acquire()
             self.assertEqual(cm.exception.code, "LOCK_HELD")
             self.assertEqual(cm.exception.exit_code, 4)
             self.assertIn(f"pid {os.getpid()}", str(cm.exception))
-        self.assertFalse(lk.held)
         with hostenv.exclusive_lock(path):  # free again
             pass
 
@@ -338,13 +336,12 @@ class LockTests(TempTree):
 
     def test_fallback_excl_lockfile(self) -> None:
         path = self.root / "sub" / "lock"
-        with hostenv.exclusive_lock(path, use_fcntl=False) as lk:
+        with hostenv.exclusive_lock(path, use_fcntl=False):
             self.assertTrue(path.exists())
             self.assertEqual(path.read_text().strip(), str(os.getpid()))
             with self.assertRaises(PreconditionError) as cm:
                 hostenv.exclusive_lock(path, use_fcntl=False).acquire()
             self.assertEqual(cm.exception.code, "LOCK_HELD")
-            self.assertIs(lk.held, True)
         self.assertFalse(path.exists())
 
     @unittest.skipUnless(os.name == "posix", "pid liveness needs POSIX")

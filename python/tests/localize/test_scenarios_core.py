@@ -90,14 +90,9 @@ class RegistryTest(unittest.TestCase):
 class ValueMapsTest(unittest.TestCase):
     def test_subnet_map(self) -> None:
         sm = SubnetMap(NET("10.100.240.0/20"), NET("192.168.48.0/24"))
-        self.assertFalse(sm.fits())
         self.assertEqual(sm.map_host(ADDR("10.100.240.9")), ADDR("192.168.48.9"))
         self.assertIsNone(sm.map_host(ADDR("10.100.241.9")))
         self.assertIsNone(sm.map_host(ADDR("10.1.1.1")))
-        sm2 = SubnetMap(NET("10.100.203.0/24"), NET("192.168.20.0/24"))
-        self.assertEqual(
-            sm2.map_net(NET("10.100.203.128/25")), NET("192.168.20.128/25")
-        )
 
     def test_precedence_in_map_ip(self) -> None:
         m = ValueMaps()

@@ -848,22 +848,12 @@ def _segment_counts(ix: _Index, key: str, values: Baseline) -> dict[str, int]:
     return out
 
 
-def segment_counts(a: Analysis, key: str, values: Baseline) -> dict[str, int]:
-    """``expect`` counts of segment ``key`` for ``values`` (only the set fields)."""
-    return _segment_counts(_Index(a), key, values)
-
-
 def _param_facts(
     ix: _Index, p: Param, values: Sequence[str] | None = None
 ) -> list[Fact]:
     kinds = param_fact_kinds(p)
     wanted = {_norm_baseline(v) for v in (p.baseline if values is None else values)}
     return [f for f in ix.facts if f.kind in kinds and ix.norm(f) in wanted]
-
-
-def param_count(a: Analysis, p: Param, values: Sequence[str] | None = None) -> int:
-    """``expect`` count of a ``[[param]]`` (at ``values``, default its baseline)."""
-    return len(_param_facts(_Index(a), p, values))
 
 
 # -- generate ---------------------------------------------------------------------
@@ -1513,10 +1503,8 @@ __all__ = [
     "generate",
     "leak_scan",
     "load",
-    "param_count",
     "param_fact_kinds",
     "parse",
-    "segment_counts",
     "to_dict",
     "unpinned",
 ]

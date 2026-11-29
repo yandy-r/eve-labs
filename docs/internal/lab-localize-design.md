@@ -274,7 +274,7 @@ def explain(plan: Plan, edit_id: str) -> list[str]: ...
 
 # apply.py
 def preflight(plans: list[Plan], opts: ApplyOptions) -> list[Finding]: ...
-def apply_plan(plan: Plan, opts: ApplyOptions) -> RunRecord: ...     # tx per lab, rollback on failure
+def apply_plans(plans: list[Plan], opts: ApplyOptions) -> RunRecord: ...  # tx per lab, rollback on failure
 def undo(run_id: str | None, opts: ApplyOptions) -> list[Path]: ...
 def validate_written(path: Path, plan: Plan, before: RawLab) -> list[Finding]: ...
 
@@ -1118,8 +1118,7 @@ localized_params=None, leaks=True)`. `m=None` returns `UNPINNED` (warn) when the
   from `state.json`; those are then expected instead of the baseline (tri-state rule of 8.1). `a` must come from
   `analyse(lab, m)`.
 - New public helpers in `manifest.py`: `build_manifest(a, previous)` (the `Manifest` object `generate` serialises),
-  `discovered_baseline(seg)`, `segment_counts(a, key, values)`, `param_count(a, p, values=None)`,
-  `param_fact_kinds(p)`, `leak_scan(a, m=None, ...)`, `unpinned(a)`.
+  `discovered_baseline(seg)`, `param_fact_kinds(p)`, `leak_scan(a, m=None, ...)`, `unpinned(a)`.
 - Counting rules (shared by generate and check; facts flagged `outlier` never count): `vlan` = tag-bearing facts
   (`vlan_tag`, `vlan_list`, `vlan_def`, `subif_name`, `svi_name`) of the segment naming the VLAN; `subnet` = IPv4-valued
   facts of the segment inside the subnet **except** those equal to the gateway; `gateway` = facts of the segment equal
@@ -1800,8 +1799,8 @@ irrelevant. It needs a re-run after upstream changes, which is idempotent.
   `check_labs_peers` (None = git-tracked labs), `mark_localized` (False for `revert`: clears the state entry),
   `state_extra` (`{lab_id: {site_keys, values, ...}}` merged into `state.json`), host-probe roots (`proc`, `tmp_root`,
   `docker_names`), `use_fcntl`, `run_id`, `clock`, `user`, `host`.
-- Added `apply_plans(plans, opts) -> RunRecord` (one run id, one journal entry, per-lab transactions);
-  `apply_plan(plan)` = `apply_plans([plan])`. `RunRecord(run_id, ts, labs: list[LabResult], journaled, mode)` with
+- Added `apply_plans(plans, opts) -> RunRecord` (one run id, one journal entry, per-lab transactions).
+  `RunRecord(run_id, ts, labs: list[LabResult], journaled, mode)` with
   `.ok`, `.exit_code` (5 > 4 > 2 > 1), `.findings`, `by_status()`; `LabResult.status` is `localized | unchanged |
 skipped (preflight) | failed (nothing replaced or rolled back) | untouched`.
 - Re-scan hook: `rescan(staged_lab_path, plan) -> Sequence[Edit] | int`; it receives a **staged full copy** (new

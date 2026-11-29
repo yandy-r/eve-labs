@@ -29,7 +29,11 @@ class TopologyMinilabTest(unittest.TestCase):
             sorted(self.topo.clouds, key=int), ["1", "5", "7", "8", "9", "10", "11"]
         )
         self.assertEqual(self.topo.status, "CLOUDS")
-        ports = {(p.node_id, p.eve_name) for p in self.topo.cloud_ports()}
+        ports = {
+            (p.node_id, p.eve_name)
+            for nid in self.topo.clouds
+            for p in self.topo.ports_by_net.get(nid, [])
+        }
         self.assertIn(("1", "e0/0"), ports)  # sw1 trunk on EVE-TRUNK
         self.assertNotIn(("1", "e0/1"), ports)  # bridge port
         self.assertEqual(self.topo.scopes, ["startup", "alt"])
@@ -64,7 +68,6 @@ class TopologyMinilabTest(unittest.TestCase):
                 continue
             with self.subTest(stem):
                 self.assertEqual(d.topology.status, "NONE")
-                self.assertEqual(d.topology.cloud_ports(), [])
                 self.assertTrue(all(not t.endpoints for t in d.traces.values()))
 
 

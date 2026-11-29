@@ -98,9 +98,6 @@ class ContextRule:
                     out.append(Span(t.start("v"), t.end("v")))
         return out
 
-    def matches_line(self, line: str) -> bool:
-        return bool(self.tokens(line, 0, len(line)))
-
 
 class ContextRulesMixin:
     """Adds ``context_rules`` facts on top of ``RuleDialect.parse``."""

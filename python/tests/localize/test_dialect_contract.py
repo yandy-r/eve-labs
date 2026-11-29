@@ -265,7 +265,7 @@ def check_static(dialect: Dialect) -> list[str]:
         if rule.kind and rule.kind not in CORE_FACT_KINDS:
             p.append(f"{rule.id}: unregistered fact kind {rule.kind!r}")
         for neg in rule.negative:
-            if rule.matches_line(neg):
+            if rule.regex().search(neg):
                 p.append(f"{rule.id}: negative example matches: {neg!r}")
     return p
 
@@ -1186,7 +1186,7 @@ class TestRuleDialectParse(unittest.TestCase):
     def test_negative_examples_do_not_match(self) -> None:
         for rule in ToyIOS.rules:
             for neg in rule.negative:
-                self.assertFalse(rule.matches_line(neg), (rule.id, neg))
+                self.assertIsNone(rule.regex().search(neg), (rule.id, neg))
 
     def test_empty_and_garbage(self) -> None:
         for text in ("", "\n", "\r\n\r\n", "\x00\x01 binary \xff", "interface\n"):
@@ -1882,7 +1882,9 @@ class TestBlocksIndent(unittest.TestCase):
         assert ln is not None
         self.assertEqual(ln.no, 2)
         self.assertEqual([x.no for x in lay.block_lines(lay.blocks[0])], [1, 2])
-        self.assertEqual(lay.line_text(lay.lines[0]), "interface Gi0/1")
+        self.assertEqual(
+            lay.text[lay.lines[0].start : lay.lines[0].end], "interface Gi0/1"
+        )
 
 
 class TestBlocksFortios(unittest.TestCase):
@@ -1929,7 +1931,8 @@ class TestBlocksFortios(unittest.TestCase):
     def test_lines_know_their_edit(self) -> None:
         lay = blocks.split(self.TEXT, "fortios")
         by_text = {
-            lay.line_text(ln).strip(): [b.kind for b in ln.chain] for ln in lay.lines
+            lay.text[ln.start : ln.end].strip(): [b.kind for b in ln.chain]
+            for ln in lay.lines
         }
         self.assertEqual(by_text["set vlanid 203"][-1], "edit:system interface")
         self.assertEqual(by_text["set primary 10.100.51.11"], ["system dns"])
@@ -1986,7 +1989,7 @@ class TestBlocksBrace(unittest.TestCase):
 
     def test_lines_in_block(self) -> None:
         lay = blocks.split(self.TEXT, "brace")
-        by = {lay.line_text(ln).strip(): ln for ln in lay.lines}
+        by = {lay.text[ln.start : ln.end].strip(): ln for ln in lay.lines}
         self.assertEqual(
             by["address 10.100.51.5/20;"].chain[-1].path,
             "interfaces/fxp0/unit 0/family inet",
@@ -2043,7 +2046,9 @@ class TestBlocksFlat(unittest.TestCase):
             [b.kind for b in lay.blocks],
             ["heredoc:/etc/resolv.conf", "heredoc:/etc/hosts", "heredoc:/tmp/log"],
         )
-        by = {lay.line_text(ln): [b.kind for b in ln.chain] for ln in lay.lines}
+        by = {
+            lay.text[ln.start : ln.end]: [b.kind for b in ln.chain] for ln in lay.lines
+        }
         self.assertEqual(by["nameserver 10.100.51.11"], ["heredoc:/etc/resolv.conf"])
         self.assertEqual(by["EOF"], ["heredoc:/etc/resolv.conf"])
         self.assertEqual(by["ip addr add 10.100.51.5/24 dev eth0"], [])
@@ -2060,7 +2065,11 @@ class TestBlocksFlat(unittest.TestCase):
 
     def test_rule_block_matching_for_heredoc(self) -> None:
         lay = blocks.split(self.TEXT, "flat")
-        ns = next(ln for ln in lay.lines if lay.line_text(ln).startswith("nameserver"))
+        ns = next(
+            ln
+            for ln in lay.lines
+            if lay.text[ln.start : ln.end].startswith("nameserver")
+        )
         self.assertTrue(base.rule_applies("heredoc:/etc/resolv.conf", ns.chain))
         self.assertTrue(base.rule_applies("heredoc", ns.chain))
         self.assertTrue(base.rule_applies("heredoc:*", ns.chain))
@@ -2073,7 +2082,7 @@ class TestBlocksHtml(unittest.TestCase):
     def test_only_text_nodes_are_lines(self) -> None:
         html = '<div style="width:203px"><p>10.100.51.1</p>\n<svg><text>203</text></svg>\n<b>VLAN 3</b></div>'
         lay = blocks.split(html, "html")
-        texts = [lay.line_text(ln) for ln in lay.lines]
+        texts = [lay.text[ln.start : ln.end] for ln in lay.lines]
         self.assertEqual(texts, ["10.100.51.1", "VLAN 3"])
         self.assertEqual([ln.no for ln in lay.lines], [1, 3])
         self.assertEqual(lay.blocks, [])
@@ -2082,7 +2091,8 @@ class TestBlocksHtml(unittest.TestCase):
         html = "<p>a 1.1.1.1\r\nb 2.2.2.2\n\n c</p>"
         lay = blocks.split(html, "html")
         self.assertEqual(
-            [lay.line_text(ln) for ln in lay.lines], ["a 1.1.1.1", "b 2.2.2.2", " c"]
+            [lay.text[ln.start : ln.end] for ln in lay.lines],
+            ["a 1.1.1.1", "b 2.2.2.2", " c"],
         )
 
     def test_rules_in_html_style_only_see_text(self) -> None:
@@ -2311,7 +2321,7 @@ class TestRealSidecars(unittest.TestCase):
         lay = blocks.split(text, "flat")
         res = [b for b in lay.blocks if b.kind == "heredoc:/etc/resolv.conf"]
         self.assertEqual(len(res), 1)
-        body = [lay.line_text(ln) for ln in lay.lines if res[0] in ln.chain]
+        body = [lay.text[ln.start : ln.end] for ln in lay.lines if res[0] in ln.chain]
         self.assertTrue(any(ln.startswith("nameserver 1.1.1.1") for ln in body))
         self.assertTrue(any(ln.startswith("search ") for ln in body))
 
