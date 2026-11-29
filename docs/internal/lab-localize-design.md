@@ -559,7 +559,7 @@ class PatternRule:
     pattern: str                    # Python regex, named groups: v (value) [, mask, parent, list, ...]
     kind: FactKind
     block: str | None = None        # "interface" | "vlan" | "vrf" | "system dns" | "edit:<cfg>" | None=top/any
-    l2: bool = False                # contributes to l2_ports()
+    l2: bool = False                # L2 (VLAN) evidence for role inference
     list_style: Literal["nxos", "ios", "space", "brace"] | None = None
     anchored_keywords: tuple[str, ...] = ()   # documentation + negative-test hints
     negative: tuple[str, ...] = ()  # example lines that must NOT match (contract-tested)
@@ -1512,7 +1512,6 @@ class ValueMaps:
     subnets: dict[str, list["SubnetMap"]]         # segment key -> maps (split maps = several entries)
     exact_ips: dict[IPv4Address, IPv4Address]     # gateways, peers, explicit host overrides
     services: dict[tuple[str, str], str]          # (kind, old) -> new
-    asns: dict[tuple[str, int], int]
     routes: dict[str, list[IPv4Network] | None]   # segment key -> replacement list (None = keep)
     secrets: dict[str, str]
 ```

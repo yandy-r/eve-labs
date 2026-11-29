@@ -362,8 +362,6 @@ class ConfigIndex:
             self._extended[name] = with_rules(dialect, rules)
         return self._extended[name]
 
-    _dialect = dialect_for  # backwards-compatible private name
-
     def _parse(self, ct: ConfigText) -> NodeConfig | None:
         dialect = self.dialect_for(ct.dialect)
         try:

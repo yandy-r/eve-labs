@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from ipaddress import IPv4Network, collapse_addresses
+from ipaddress import IPv4Network
 
 from ..model import Fact, Segment
 from .l2trace import fact_vlans
@@ -133,8 +133,3 @@ def lookalikes(facts: Mapping[str, Fact], segment: Segment) -> list[Fact]:
         if f.kind in TAG_FACT_KINDS and fact_vlans(f) & tags:
             out.append(f)
     return out
-
-
-def summarize(prefixes: Iterable[IPv4Network]) -> list[IPv4Network]:
-    """Collapse adjacent prefixes (display helper)."""
-    return list(collapse_addresses(prefixes))  # type: ignore[arg-type]

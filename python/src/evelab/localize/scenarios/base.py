@@ -365,7 +365,6 @@ class ValueMaps:
     subnets: dict[str, list[SubnetMap]] = field(default_factory=dict)
     exact_ips: dict[IPv4Address, IPv4Address] = field(default_factory=dict)
     services: dict[tuple[str, str], str] = field(default_factory=dict)
-    asns: dict[tuple[str, int], int] = field(default_factory=dict)
     routes: dict[str, list[IPv4Network] | None] = field(default_factory=dict)
     secrets: dict[str, str] = field(default_factory=dict)
     # additive (T16/T18)

@@ -18,13 +18,12 @@ from evelab.common.tomlw import TomlValue
 
 from ..model import Analysis, Fact
 from ..profile import Answers, LabOverride, ScenarioAnswer
-from .base import Question, Setter, text_index
+from .base import Question, Setter
 
 if TYPE_CHECKING:
     from ..manifest import Manifest
 
 __all__ = [
-    "fact_text",
     "gate_question",
     "lab_scenario",
     "manifest_options",
@@ -159,7 +158,3 @@ def node_facts(
     ]
     out.sort(key=lambda f: (tuple(f.store), f.node_id or "", f.span.start))
     return out
-
-
-def fact_text(a: Analysis, f: Fact) -> str | None:
-    return text_index(a).text(f.store, f.node_id)

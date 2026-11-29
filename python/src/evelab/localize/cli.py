@@ -290,7 +290,6 @@ def worst(codes: Iterable[int]) -> int:
     return next((c for c in EXIT_PRIORITY if c in cs), 0)
 
 
-_git_top = labfiles.git_top
 find_root = labfiles.find_root
 all_labs = labfiles.all_labs
 _rel = labfiles.rel_path
