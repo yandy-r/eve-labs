@@ -1,5 +1,5 @@
 # Canonical well-known paths — keep aligned with
-# ../lib/excludes.sh (STYLE_EXCLUDES).
+# scripts/lib/excludes.sh (STYLE_EXCLUDES).
 
 # Language package / build output
 node_modules/

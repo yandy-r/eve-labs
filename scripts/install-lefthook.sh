@@ -25,7 +25,7 @@ REPO_ROOT="$(repo_root)"
 cd "$REPO_ROOT"
 
 if [[ ! -f "$REPO_ROOT/lefthook.yml" && ! -f "$REPO_ROOT/lefthook.yaml" ]]; then
-    die "no lefthook.yml / lefthook.yaml found at $REPO_ROOT. Run this from a repo scaffolded with 'ycc:init --git'."
+    die "no lefthook.yml / lefthook.yaml found at $REPO_ROOT."
 fi
 
 # -----------------------------------------------------------------------------
@@ -43,20 +43,9 @@ fi
 # Ensure lefthook binary is available
 # -----------------------------------------------------------------------------
 install_lefthook_binary() {
-    # Prefer the project's own package manager if it can install lefthook.
-    # pnpm was detected at init time.
     if [[ -f "$REPO_ROOT/package.json" ]]; then
         log "package.json present — running 'pnpm install' to pull devDependencies."
-        local pm="pnpm"
-        case "$pm" in
-            pnpm) pnpm install ;;
-            yarn) yarn install ;;
-            bun)  bun install ;;
-            *)    npm install ;;
-        esac
-        if command_exists lefthook || [[ -x "$REPO_ROOT/node_modules/.bin/lefthook" ]]; then
-            return 0
-        fi
+        pnpm install
     fi
 
     if command_exists lefthook; then
@@ -65,24 +54,11 @@ install_lefthook_binary() {
 
     log "lefthook not on PATH — attempting system install."
 
-    local uname_s
-    uname_s="$(uname -s 2>/dev/null || echo unknown)"
-    case "$uname_s" in
-        Darwin)
-            if command_exists brew; then
-                log "installing via Homebrew"
-                brew install lefthook
-                return 0
-            fi
-            ;;
-        Linux|MSYS*|MINGW*|CYGWIN*)
-            if command_exists brew; then
-                log "installing via Homebrew"
-                brew install lefthook
-                return 0
-            fi
-            ;;
-    esac
+    if command_exists brew; then
+        log "installing via Homebrew"
+        brew install lefthook
+        return 0
+    fi
 
     if command_exists go; then
         log "installing via 'go install'"
@@ -107,25 +83,14 @@ install_lefthook_binary() {
 
 install_lefthook_binary
 
-# -----------------------------------------------------------------------------
-# Resolve the binary path (project-local node_modules wins over global)
-# -----------------------------------------------------------------------------
-LEFTHOOK_BIN=""
-if [[ -x "$REPO_ROOT/node_modules/.bin/lefthook" ]]; then
-    LEFTHOOK_BIN="$REPO_ROOT/node_modules/.bin/lefthook"
-elif command_exists lefthook; then
-    LEFTHOOK_BIN="$(command -v lefthook)"
-else
-    die "lefthook binary still not found after install attempts."
-fi
-
-log "using lefthook at: $LEFTHOOK_BIN"
+command_exists lefthook || die "lefthook binary still not found after install attempts."
+log "using lefthook at: $(command -v lefthook)"
 
 # -----------------------------------------------------------------------------
 # Activate hooks
 # -----------------------------------------------------------------------------
-"$LEFTHOOK_BIN" install
+lefthook install
 
 log "done. Hooks wired at $REPO_ROOT/.git/hooks/."
-log "verify with: $LEFTHOOK_BIN dump"
+log "verify with: lefthook dump"
 log "bypass once with: git commit --no-verify"

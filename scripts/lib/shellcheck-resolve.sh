@@ -6,10 +6,6 @@
 # If scripts/lib/shellcheck-version.sh is missing, read_shellcheck_pinned_version
 # succeeds with no output; version comparison is skipped unless a pin is present.
 #
-# When SHELLCHECK_RESOLVE_OPTIONAL is non-empty and no shellcheck binary is found,
-# resolve_shellcheck_bin returns 1 without printing the "Missing required command" message
-# (for optional checks that print their own skip message).
-#
 # Preference order: <repo>/tools/shellcheck, $HOME/.local/bin/shellcheck, then PATH.
 
 read_shellcheck_pinned_version() {
@@ -66,9 +62,7 @@ resolve_shellcheck_bin() {
   fi
 
   if [[ -z "$SHELLCHECK_BIN" ]]; then
-    if [[ -z "${SHELLCHECK_RESOLVE_OPTIONAL:-}" ]]; then
-      echo "Missing required command: shellcheck (install via scripts/install-shellcheck.sh)" >&2
-    fi
+    echo "Missing required command: shellcheck (install via scripts/install-shellcheck.sh)" >&2
     return 1
   fi
 
