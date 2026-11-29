@@ -12,17 +12,16 @@ while [[ -L "$SCRIPT_PATH" ]]; do
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_PATH")" >/dev/null 2>&1 && pwd)"
 
-# shellcheck source=bin/lib/modified-files.sh
+# shellcheck source=lib/modified-files.sh
 source "$SCRIPT_DIR/lib/modified-files.sh"
-# shellcheck source=bin/lib/shellcheck-resolve.sh
+# shellcheck source=lib/shellcheck-resolve.sh
 source "$SCRIPT_DIR/lib/shellcheck-resolve.sh"
 
 PROJECT_ROOT="$(detect_project_root)"
 readonly PROJECT_ROOT
-style_load_extra_excludes "$PROJECT_ROOT"
-readonly TS_PROJECT_DIR="${TS_PROJECT_DIR:-$PROJECT_ROOT}"
-readonly DOCS_PROJECT_DIR="${DOCS_PROJECT_DIR:-$PROJECT_ROOT}"
-readonly PYTHON_PROJECT_DIR="${PYTHON_PROJECT_DIR:-$PROJECT_ROOT}"
+readonly TS_PROJECT_DIR="$PROJECT_ROOT"
+readonly DOCS_PROJECT_DIR="$PROJECT_ROOT"
+readonly PYTHON_PROJECT_DIR="$PROJECT_ROOT"
 
 print_skip() {
   local section_name="$1"
@@ -306,15 +305,9 @@ run_python_lint() {
   local python_prefix
   python_prefix="$(path_prefix_for "$PYTHON_PROJECT_DIR")"
 
-  # User excludes (.style-excludes / STYLE_EXTRA_EXCLUDES) never reach a bare
-  # `ruff check .`, so a full run with any declared uses the filtered file list.
-  if [[ -n "$git_scope" ]] || (( ${#STYLE_USER_EXCLUDES[@]} )); then
+  if [[ -n "$git_scope" ]]; then
     local -a python_files=()
-    if [[ -n "$git_scope" ]]; then
-      mapfile -t python_files < <(list_modified_repo_paths "$git_scope" "$python_prefix" ".py" ".pyi")
-    else
-      mapfile -t python_files < <(list_repo_paths "$python_prefix" ".py" ".pyi")
-    fi
+    mapfile -t python_files < <(list_modified_repo_paths "$git_scope" "$python_prefix" ".py" ".pyi")
 
     if (( ${#python_files[@]} == 0 )); then
       echo "=== Python ==="
@@ -552,15 +545,9 @@ run_python_format() {
   local python_prefix
   python_prefix="$(path_prefix_for "$PYTHON_PROJECT_DIR")"
 
-  # User excludes (.style-excludes / STYLE_EXTRA_EXCLUDES) never reach a bare
-  # `ruff check .`, so a full run with any declared uses the filtered file list.
-  if [[ -n "$git_scope" ]] || (( ${#STYLE_USER_EXCLUDES[@]} )); then
+  if [[ -n "$git_scope" ]]; then
     local -a python_files=()
-    if [[ -n "$git_scope" ]]; then
-      mapfile -t python_files < <(list_modified_repo_paths "$git_scope" "$python_prefix" ".py" ".pyi")
-    else
-      mapfile -t python_files < <(list_repo_paths "$python_prefix" ".py" ".pyi")
-    fi
+    mapfile -t python_files < <(list_modified_repo_paths "$git_scope" "$python_prefix" ".py" ".pyi")
 
     if (( ${#python_files[@]} == 0 )); then
       echo "=== Python ==="
@@ -606,10 +593,6 @@ Usage: style.sh lint [--fix] [--modified|--staged|--unstaged] [--ts] [--docs] [-
 
 Environment overrides:
   PROJECT_ROOT       Explicit project root. Defaults to the git root for $PWD.
-  TS_PROJECT_DIR     Directory for package.json / tsconfig.json / biome runs.
-                     Defaults to PROJECT_ROOT.
-  DOCS_PROJECT_DIR   Directory for markdownlint and prettier runs. Defaults to PROJECT_ROOT.
-  PYTHON_PROJECT_DIR Directory for Python config and source files. Defaults to PROJECT_ROOT.
 
 Options:
   --fix       Apply auto-fixes where supported
@@ -632,9 +615,6 @@ Usage: style.sh format [--modified|--staged|--unstaged] [--ts] [--docs] [--pytho
 
 Environment overrides:
   PROJECT_ROOT       Explicit project root. Defaults to the git root for $PWD.
-  TS_PROJECT_DIR     Directory for package.json / biome runs. Defaults to PROJECT_ROOT.
-  DOCS_PROJECT_DIR   Directory for prettier runs. Defaults to PROJECT_ROOT.
-  PYTHON_PROJECT_DIR Directory for Python config and source files. Defaults to PROJECT_ROOT.
 
 Options:
   --modified  Limit file-based formatting to all modified files (staged + unstaged + untracked)

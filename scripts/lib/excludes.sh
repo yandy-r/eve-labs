@@ -5,9 +5,8 @@
 #   # shellcheck source=./excludes.sh
 #   . "${BASH_SOURCE%/*}/excludes.sh"
 #
-# Consumers: modified-files.sh filter step. Tool-config templates under
-# ../templates/ maintain parallel lists by hand — keep them aligned with this
-# array (see the "canonical excludes" comment at the top of each template).
+# Consumers: modified-files.sh filter step. .prettierignore and
+# .markdownlintignore mirror these entries by hand — keep them aligned.
 
 if [[ -n "${STYLE_EXCLUDES_LOADED:-}" ]]; then
     return 0
@@ -50,7 +49,6 @@ STYLE_EXCLUDES=(
     # Generated plugin bundles (this repo's source-of-truth pattern; harmless
     # as defaults because these names are specific to ycc).
     .cursor-plugin
-    packages/cursor
     .codex-plugin
     .opencode-plugin
 )
@@ -90,42 +88,6 @@ path_is_excluded() {
         fi
     done
     return 1
-}
-
-# User-declared excludes loaded by style_load_extra_excludes (also appended to
-# STYLE_EXCLUDES). Kept separately so tools that scan the tree themselves can be
-# switched to the filtered file list when the user has declared any.
-STYLE_USER_EXCLUDES=()
-
-# style_load_extra_excludes ROOT
-# Append user excludes to STYLE_EXCLUDES (root-relative, same matching as the
-# defaults): tokens from STYLE_EXTRA_EXCLUDES (whitespace- or colon-separated)
-# and lines of ROOT/.style-excludes (blank lines, `#` lines and whitespace-
-# preceded ` # ...` trailing comments ignored).
-# Leading "./" and trailing "/" are stripped. Call once, after ROOT is known.
-style_load_extra_excludes() {
-    local root="${1:-}" entry line
-    local -a entries=()
-    if [[ -n "${STYLE_EXTRA_EXCLUDES:-}" ]]; then
-        read -ra entries <<<"${STYLE_EXTRA_EXCLUDES//:/ }"
-    fi
-    if [[ -n "$root" && -f "$root/.style-excludes" ]]; then
-        while IFS= read -r line || [[ -n "$line" ]]; do
-            read -r line <<<"$line" || true
-            [[ -z "$line" || "$line" == \#* ]] && continue
-            line="${line%%[[:space:]]#*}"
-            read -r line <<<"$line" || true
-            entries+=("$line")
-        done <"$root/.style-excludes"
-    fi
-    # ${arr[@]+...} keeps empty arrays safe under `set -u` on bash < 4.4.
-    for entry in ${entries[@]+"${entries[@]}"}; do
-        entry="${entry#./}"
-        entry="${entry%/}"
-        [[ -n "$entry" ]] && STYLE_USER_EXCLUDES+=("$entry")
-    done
-    STYLE_EXCLUDES+=(${STYLE_USER_EXCLUDES[@]+"${STYLE_USER_EXCLUDES[@]}"})
-    return 0
 }
 
 # style_list_source_files DIR

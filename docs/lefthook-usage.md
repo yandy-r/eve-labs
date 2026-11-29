@@ -14,10 +14,9 @@ Run the bootstrap once per checkout:
 ./scripts/install-lefthook.sh
 ```
 
-When `package.json` is present the script runs `pnpm install`, then uses `lefthook`
-from `node_modules/.bin` or `PATH`. Lefthook is not a pnpm dependency; if neither
-binary exists, the script installs it with Homebrew, Go, Cargo, or pipx, then runs
-`lefthook install`. Safe to re-run.
+When `package.json` is present the script runs `pnpm install`. If `lefthook` is not on
+`PATH`, it installs it with Homebrew, Go, Cargo, or pipx (Lefthook is not a pnpm
+dependency), then runs `lefthook install`. Safe to re-run.
 
 ---
 
@@ -68,9 +67,8 @@ and available lifecycle stages (`pre-commit`, `commit-msg`, `pre-push`,
 
 - **Hook didn't fire**: run `lefthook dump` to confirm the config is loaded, then
   `ls -la .git/hooks/` to confirm the hook files are present.
-- **Hook fires but fails immediately**: the binary may not be on `$PATH`. The
-  install script sets up a local `node_modules/.bin/lefthook` for Node projects
-  or installs globally otherwise. Re-run `./scripts/install-lefthook.sh`.
+- **Hook fires but fails immediately**: the binary may not be on `$PATH`.
+  Re-run `./scripts/install-lefthook.sh`.
 - **Need to skip a specific file**: add an `exclude:` glob under the command in
   `lefthook.yml`. See the docs linked above.
 

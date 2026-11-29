@@ -27,10 +27,6 @@ resolve_script_path() {
   printf '%s/%s\n' "$resolved_dir" "$(basename "$source_path")"
 }
 
-resolve_script_dir() {
-  dirname "$(resolve_script_path "$1")"
-}
-
 canonicalize_dir() {
   local dir_path="$1"
   (cd "$dir_path" >/dev/null 2>&1 && pwd -P)
@@ -110,11 +106,6 @@ list_scoped_repo_files() {
         ;;
     esac
   )
-}
-
-list_modified_repo_files() {
-  local root_dir="${1:-$(detect_project_root)}"
-  list_scoped_repo_files "$root_dir" all
 }
 
 list_repo_files() {
