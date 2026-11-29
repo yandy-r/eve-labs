@@ -450,7 +450,7 @@ class RuleDialect:
         ``rule_applies`` only depends on the block kinds of the chain, so the
         applicable ``(rule, regex, role)`` list is cached per kind tuple (and
         per ``rules`` object, so a manifest-extended copy has its own cache).
-        Rule order is preserved.  Performance fix (review #38).
+        Rule order is preserved.  Performance fix.
         """
         kinds = tuple(b.kind for b in chain)
         memo = self.__dict__.get("_rule_memo")
@@ -947,7 +947,7 @@ def build_rule_dialect(
     attrs["__module__"] = "evelab.localize.dialects.packs"
     # The source file is part of the class identity: re-loading the same pack
     # file replaces it quietly, but two *different* files declaring the same
-    # dialect name raise DIALECT_DUPLICATE in ``register`` (review fix #31).
+    # dialect name raise DIALECT_DUPLICATE in ``register``.
     try:
         origin = str(Path(source).resolve())
     except (OSError, ValueError):

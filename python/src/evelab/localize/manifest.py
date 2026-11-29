@@ -47,8 +47,7 @@ SEGMENT_STATUSES: tuple[str, ...] = (
 SUBIF_POLICIES: tuple[str, ...] = ("rename", "keep-name")
 LEGACY_POLICIES: tuple[str, ...] = ("leave", "ask", "same")
 PARAM_GROUPS: tuple[str, ...] = ("basic", "advanced")
-# Parameters a segment baseline / expect table may carry. T15 extends this if
-# discovery learns to count more per-segment values.
+# Parameters a segment baseline / expect table may carry.
 SEGMENT_PARAMS: tuple[str, ...] = ("label", "vlan", "subnet", "gateway")
 
 _IDENT = re.compile(r"[A-Za-z][A-Za-z0-9_.-]*")
@@ -656,7 +655,7 @@ def dumps(m: Manifest, *, header: str | None = None) -> str:
     return tomlw.dumps(to_dict(m), header=header)
 
 
-# -- generate / check (T15) -------------------------------------------------------
+# -- generate / check -------------------------------------------------------
 #
 # Counting rules shared by ``generate`` (writes ``expect``) and ``check`` (compares):
 #

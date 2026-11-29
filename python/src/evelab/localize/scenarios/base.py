@@ -266,7 +266,7 @@ class Question:
     depends_on: list[str] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)  # fact ids
     affects: int = 0
-    # additive (T16)
+    # additive
     scenario: str = ""
     segment: str | None = None  # segment key the question belongs to
     apply: Setter | None = None
@@ -367,7 +367,7 @@ class ValueMaps:
     services: dict[tuple[str, str], str] = field(default_factory=dict)
     routes: dict[str, list[IPv4Network] | None] = field(default_factory=dict)
     secrets: dict[str, str] = field(default_factory=dict)
-    # additive (T16/T18)
+    # additive
     gateways: dict[str, dict[IPv4Address, IPv4Address]] = field(default_factory=dict)
     seg_exact: dict[str, dict[IPv4Address, IPv4Address]] = field(default_factory=dict)
     # segment key -> canonical old subnet -> answered subnet (mask decisions)

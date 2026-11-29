@@ -71,7 +71,7 @@ CORE_FACT_KINDS: set[str] = {
     "domain",
     "search_list",
     "ntp_server",
-    "log_server",  # syslog targets (added in T9)
+    "log_server",  # syslog targets
     "probe_target",
     "peer_ip",
     "asn",

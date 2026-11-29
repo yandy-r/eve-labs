@@ -373,7 +373,7 @@ def load_plugins(sess: Session) -> None:
 
 def used_plugin_dialects(a: Analysis) -> dict[str, str]:
     """``{dialect: plugin source file}`` for the plugin dialects ``a`` parsed
-    texts with (recorded in ``state.json`` by apply; review fix #27)."""
+    texts with (recorded in ``state.json`` by apply)."""
     from . import dialects
 
     return {
@@ -495,7 +495,7 @@ def _repo_answer_prefixes(sess: Session) -> set[str]:
 def check_unused_answers(
     sess: Session, seen: set[str], site_keys: Iterable[str] = ()
 ) -> bool:
-    """Warn about ``--answers`` JSON ids that matched no question (review #36).
+    """Warn about ``--answers`` JSON ids that matched no question.
 
     ``seen``: the question ids of the labs processed; ``site_keys``: their
     segment site keys (for TOML profile ``[segments.KEY]`` tables).  An unused id whose
@@ -1108,7 +1108,7 @@ def _edit_label(lc: LabCtx, e: Edit) -> str:
 
 
 def _xml_attr_context(lc: LabCtx, e: Edit) -> str:
-    """``network 3 'MGMT' type:`` for an xml_attr edit (review fix #25)."""
+    """``network 3 'MGMT' type:`` for an xml_attr edit."""
     if lc.lab is not None:
         pos = e.text_edit.start
         for el in lc.lab.networks():
@@ -1434,7 +1434,7 @@ def _baseline_split(
     a: Analysis, ans: Answers, prev: Mapping[str, Any]
 ) -> dict[str, dict[str, str]]:
     """Per segment ``{current subnet: original subnet}`` for split maps, so
-    ``revert`` can undo a split exactly (T21 fix)."""
+    ``revert`` can undo a split exactly."""
     out: dict[str, dict[str, str]] = {
         k: dict(v) for k, v in (prev.get("baseline_split") or {}).items()
     }
@@ -1477,7 +1477,7 @@ def localized_from_state(
             flat.update(table)
         for p in m.params:
             # The param's own map kind wins: dns 1.1.1.1 and probe 1.1.1.1 may go
-            # to different values (T21 fix).
+            # to different values.
             mk = _param_map_kind(p.key, p.kind)
             table = maps.get(mk, {}) if mk is not None else flat
             vals = [table.get(v, v) for v in p.baseline]
@@ -2081,7 +2081,7 @@ def _baseline_bridge(
 ) -> str | None:
     """The segment's pre-localization bridge: the ``state.json`` baseline when
     the lab is localized (matched by segment key, else by network ids), else
-    the lab's current bridge (review fix #35: a localized bridge must not
+    the lab's current bridge (a localized bridge must not
     leak into the committed example profile)."""
     base = (entry or {}).get("baseline") or {}
     if entry and entry.get("localized") and isinstance(base, Mapping):
@@ -2105,8 +2105,7 @@ def example_profile_text(sess: Session, loaded: Sequence[LabCtx] = ()) -> str:
     """``localize/site.example.toml``: author baselines from every manifest.
 
     ``loaded`` are labs already analysed by the caller (``check --all``);
-    their analysis is reused instead of analysing the lab a second time
-    (review fix #38).
+    their analysis is reused instead of analysing the lab a second time.
     """
     prof = Profile(site="example")
     state = _load_state(sess)
@@ -2139,7 +2138,7 @@ def example_profile_text(sess: Session, loaded: Sequence[LabCtx] = ()) -> str:
                 continue
             b = ms.baseline
             # committed manifest baseline bridge first, then the state.json
-            # baseline, then the lab (never a localized bridge; review #35)
+            # baseline, then the lab (never a localized bridge)
             bridge = getattr(b, "bridge", None)
             if bridge is None and seg is not None:
                 bridge = _baseline_bridge(a, seg, entry)

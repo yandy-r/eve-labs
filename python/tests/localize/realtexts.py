@@ -1,6 +1,6 @@
 """Decoded configs of the real labs, read through ``evelab.common.unl`` + ``evelab.common.codec``.
 
-Replaces the old ad-hoc ``/tmp/an/*.txt`` dumps (T21): every embedded config blob
+Every embedded config blob
 (startup and configsets) of a real lab is decoded and returned as
 ``(header, text)`` sections, header ``----- [<scope>] <node id> <node name>``.
 Read-only and cached per test process.
