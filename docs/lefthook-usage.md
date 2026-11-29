@@ -71,19 +71,3 @@ and available lifecycle stages (`pre-commit`, `commit-msg`, `pre-push`,
   Re-run `./scripts/install-lefthook.sh`.
 - **Need to skip a specific file**: add an `exclude:` glob under the command in
   `lefthook.yml`. See the docs linked above.
-
----
-
-## Migrating from another hook manager
-
-If contributors previously used `pre-commit` (the Python framework) or `husky`:
-
-```bash
-# pre-commit framework
-pre-commit uninstall
-
-# husky
-rm -rf .husky
-```
-
-Then run `./scripts/install-lefthook.sh` to rewrite `.git/hooks/` cleanly.

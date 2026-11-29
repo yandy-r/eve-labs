@@ -149,53 +149,7 @@ Releases are trunk-only: tags `vX.Y.Z` cut from `main` by a maintainer. See
 
 ## Linting & Formatting
 
-This project uses a self-contained lint/format bundle rooted in `scripts/style.sh`. Run it directly,
-via the package-manager aliases below, or wire it into CI.
-
-### One-command bootstrap
-
-If you cloned this repo fresh and `scripts/style.sh` is missing (it ships managed), re-run
-`ycc:formatters --sync` from Claude Code to reinstall the bundle.
-
-### Daily commands
-
-```bash
-./scripts/style.sh lint                  # full lint pass (all detected languages)
-./scripts/style.sh lint --fix            # auto-fix what is auto-fixable
-./scripts/style.sh lint --modified       # staged + unstaged + untracked
-./scripts/style.sh lint --staged         # only files staged in the git index
-./scripts/style.sh lint --unstaged       # only unstaged + untracked changes
-./scripts/style.sh lint --fix --modified # fast pre-push loop
-./scripts/style.sh format                # format everything
-./scripts/style.sh format --modified     # format modified files
-./scripts/style.sh format --staged       # format only staged files
-./scripts/style.sh format --unstaged     # format only unstaged + untracked
-```
-
-### Per-language tools
-
-- **Docs**: `markdownlint` + `prettier` (`.markdownlint.json`, `.prettierrc`) for Markdown/YAML.
-- **JSON**: `biome` (`biome.json`).
-- **Python**: `ruff` + `black` for every `*.py` (config: `python/pyproject.toml`; covers `python/`, `scripts/`).
-
-- **Shell**: `shellcheck --severity=warning` on `*.sh`.
-
-### CI
-
-`.github/workflows/lint.yml` runs the check; `lint-autofix.yml` applies fixes on PRs.
-
-### Hooks
-
-`lefthook.yml` runs `style.sh lint --staged --fix`, `style.sh format --staged`, and
-`check-labs.py` on commit, `lint` + `make test` on push, and commitlint on the message.
-To bypass once: `git commit --no-verify`.
-
-### Advanced
-
-- **Upgrade the bundle**: re-run `ycc:formatters --sync` from Claude Code. This prunes stale managed
-  files and copies the latest scripts.
-- **Ignore paths**: add entries to `.prettierignore`, `.markdownlintignore`, `.gitignore`, or
-  tool-native ignore keys (`ruff exclude`, `biome files.ignore`, `.golangci.yml
-issues.exclude-rules`).
-- **Modified-only mode** reads `git diff --name-only HEAD` — untracked files are included when
-  `scripts/lib/modified-files.sh` sees them with `git status --porcelain`.
+Run the lint and format commands in the table under [Development](#development). Lefthook runs
+`style.sh lint --staged --fix`, `style.sh format --staged`, and `check-labs.py` on commit,
+`style.sh lint` and `make test` on push, and commitlint on the message. To bypass once:
+`git commit --no-verify`.
