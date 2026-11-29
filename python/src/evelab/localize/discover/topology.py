@@ -270,7 +270,7 @@ def map_iface(dialect: Dialect, parsed: ParsedConfig, eve_name: str) -> str | No
 # example profile) and most texts do not change between those analyses.
 # Callers mutate facts (attribution sets ``segment``/``confidence``), so a hit
 # returns fresh copies; the cached original is never handed out.  Performance
-# fix (review #38).
+# fix.
 _PARSE_CACHE: OrderedDict[tuple[object, ...], ParsedConfig] = OrderedDict()
 PARSE_CACHE_SIZE = 4096
 

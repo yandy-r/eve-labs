@@ -1,4 +1,4 @@
-"""Shared building blocks for the firewall / appliance dialects (T10).
+"""Shared building blocks for the firewall / appliance dialects.
 
 Used by ``asa``, ``fortios`` and ``f5tmsh``; kept generic so other dialects can
 reuse them.  Three mixins, each combined with :class:`RuleDialect` *before* it

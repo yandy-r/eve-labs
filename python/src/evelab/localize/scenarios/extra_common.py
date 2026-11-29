@@ -1,4 +1,4 @@
-"""Helpers shared by the extra scenarios (T17): option storage, gates, facts by node.
+"""Helpers shared by the extra scenarios: option storage, gates, facts by node.
 
 Not a scenario module (listed in ``HELPER_MODULES``, never auto-imported).
 

@@ -154,7 +154,7 @@ def _tokenize(raw: bytes) -> _El:
     """``_tokenize_uncached`` memoised per raw bytes.  The tree is never
     mutated after tokenizing, and a lab is read several times per run (load,
     apply staging/validation, rescan, revert), so identical bytes are
-    tokenized once (performance, review #38).  Errors are not cached."""
+    tokenized once (performance).  Errors are not cached."""
     hit = _TOKEN_CACHE.get(raw)
     if hit is None:
         hit = _tokenize_uncached(raw)

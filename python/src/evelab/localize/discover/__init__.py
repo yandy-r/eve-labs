@@ -58,7 +58,7 @@ def _parse_textobjects(
 ) -> list[Fact]:
     """Facts of the canvas textobjects.  With ``index`` the dialect is the
     manifest-extended one (``[[rule]]`` tables with ``dialects = []`` or
-    naming the textobject dialect apply here too; review fix #40)."""
+    naming the textobject dialect apply here too)."""
     out: list[Fact] = []
     for ct in texts:
         if ct.store.kind != "textobject" or ct.opaque or not ct.text:

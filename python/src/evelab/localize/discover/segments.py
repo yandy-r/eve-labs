@@ -408,7 +408,7 @@ def _merge(
         for alias in u.aliases | {u.name}:
             by_alias.setdefault(alias.lower(), i)
     # Units named by their manifest baseline label still resolve after a relabel
-    # (localized lab): current names win (T21 fix).
+    # (localized lab): current names win.
     carrier_base = {
         u.label: u.pinned.baseline.label
         for u in units

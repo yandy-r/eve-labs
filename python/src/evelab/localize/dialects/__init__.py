@@ -87,7 +87,7 @@ _loaded = False
 # Dialects registered from out-of-tree ``--plugins`` files: name -> source file.
 # Built-in modules and the shipped ``packs/`` are not listed.  The CLI records
 # the plugin dialects a localized lab used in ``state.json`` so ``revert`` /
-# ``check`` refuse (UNKNOWN_DIALECT) when they are not loaded (review fix #27).
+# ``check`` refuse (UNKNOWN_DIALECT) when they are not loaded.
 PLUGIN_SOURCES: dict[str, str] = {}
 _current_source: str | None = None
 
@@ -167,7 +167,7 @@ def pick(node: Node | None, text: str, override: str | None = None) -> Dialect:
     if override:
         return get(override)
     # Memoised per (registry contents, node scalars, text): a lab is analysed
-    # several times per run with the same texts (performance, review #38).
+    # several times per run with the same texts (performance).
     key: tuple[object, ...] = (
         tuple((k, id(v)) for k, v in sorted(REGISTRY.items())),
         (

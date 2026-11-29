@@ -62,7 +62,7 @@ from ._common import LABEL_TOKEN, ContextRule, ContextRulesMixin
 from .base import PatternRule, RenderCtx, RuleDialect
 from .blocks import Layout
 
-# Syslog / logging-host targets (model.CORE_FACT_KINDS, added in T9).
+# Syslog / logging-host targets (model.CORE_FACT_KINDS).
 LOG_SERVER = "log_server"
 
 # Interface sub-command prefix (IOS uses one space; tolerate more).

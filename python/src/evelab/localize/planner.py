@@ -286,7 +286,7 @@ def build_value_maps(
         scheme_nets = [sch.subnet for sch in seg.schemes if sch.subnet is not None]
         for old, new in (sa.split or {}).items():
             # A split entry outside every discovered subnet is stale (already
-            # applied on a re-run): ignore it (T21 fix).
+            # applied on a re-run): ignore it.
             if any(old.overlaps(net) for net in scheme_nets):
                 sub_maps.append(SubnetMap(old, new))
         if sa.subnet is not None:
@@ -467,7 +467,7 @@ def _validate_maps(
         hit = sorted(sc for sc in scopes if new in a.protected_vlans.get(sc, set()))
         if hit and _is_manifest_vlan(maps, key, new):
             # Back to the committed baseline (revert): that VLAN coexisted with the
-            # internal reuse by design, so it is not a collision (T21 fix).
+            # internal reuse by design, so it is not a collision.
             out.append(
                 Finding(
                     "VLAN_PROTECTED",
@@ -802,7 +802,7 @@ def _answers_digest(ans: Answers, lab_id: str) -> str:
 def _applies(sc: Any, a: Analysis, opts: PlanOptions) -> bool:
     """``sc.applies()``; an exception is not swallowed silently: it becomes a
     ``SCENARIO_FAILED`` error finding on the analysis (shown by scan, carried
-    into the plan, blocking apply) and the scenario is skipped (review #32/#39).
+    into the plan, blocking apply) and the scenario is skipped.
     """
     try:
         return bool(sc.applies(a, opts.manifest))
