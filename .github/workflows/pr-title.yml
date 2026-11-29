@@ -29,8 +29,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          # Keep this list in sync with AGENTS.md § "MUST / MUST NOT" and
-          # references/conventional-commits.md; adjust for custom types.
+          # Keep this list in sync with AGENTS.md § "MUST / MUST NOT"; adjust for
+          # custom types.
           types: |
             feat
             fix

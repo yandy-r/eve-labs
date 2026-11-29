@@ -53,6 +53,3 @@ gh label create "status:blocked"       --color "d93f0b" --description "Blocked b
 gh label create "good first issue"  --color "7057ff" --description "Suitable for newcomers"
 gh label create "help wanted"       --color "008672" --description "Extra attention needed"
 ```
-
-> **Note:** Prune and customize for your project. `area:` labels are project-specific;
-> add them yourself (e.g., `area:auth`, `area:cli`, `area:api`).
