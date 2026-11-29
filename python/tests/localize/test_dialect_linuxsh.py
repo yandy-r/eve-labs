@@ -7,7 +7,7 @@ import unittest
 from evelab.localize import dialects
 
 from .labfiles import REPO
-from .t11_real import configs_with_template
+from .realtexts import configs_with_template
 from .test_dialect_contract import DialectContractMixin, make_ct
 
 SIDECARS = REPO / "labs/datacenter/cisco/vxlan_evpn_multi-site_with_backbone_dmvpn_cfgs"

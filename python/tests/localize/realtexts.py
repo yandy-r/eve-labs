@@ -1,29 +1,25 @@
 """Decoded configs of the real labs, read through ``evelab.common.unl`` + ``evelab.common.codec``.
 
-Every embedded config blob
-(startup and configsets) of a real lab is decoded and returned as
-``(header, text)`` sections, header ``----- [<scope>] <node id> <node name>``.
-Read-only and cached per test process.
+Two views, both read-only and cached per test process:
+
+* :func:`sections` / :func:`text`: every embedded config blob (startup and
+  configsets) of one lab stem as ``(header, text)`` sections, header
+  ``----- [<scope>] <node id> <node name>``.
+* :func:`real_texts` and friends: every decoded config and textobject of all labs.
 """
 
 from __future__ import annotations
 
 import unittest
+from collections.abc import Iterator
+from dataclasses import dataclass
 from functools import cache
+from pathlib import Path
 
 from evelab.common.codec import decode_blob
+from evelab.localize.model import ConfigText, Node, Store
 
 from .labfiles import read_real, real_lab_paths
-
-# old dump file name -> real lab stem
-DUMP_STEMS = {
-    "sdwan.txt": "vxlan_evpn_multi-site_sdwan_only",
-    "bb.txt": "vxlan_evpn_multi-site_with_backbone",
-    "junos.txt": "vxlan_evpn_multi-site_junos",
-    "azure_asa_vpn.txt": "azure_asa_vpn",
-    "lab1-ei-v01.txt": "lab1-ei-v01",
-    "cisco_nexus_9000v_vpc_concept_lab.txt": "cisco_nexus_9000v_vpc_concept_lab",
-}
 
 
 @cache
@@ -44,14 +40,73 @@ def lab_sections(stem: str) -> tuple[tuple[str, str], ...]:
     return tuple(out)
 
 
-def sections(name: str) -> list[tuple[str, str]]:
-    """Sections for an old dump name (``"sdwan.txt"``) or a lab stem."""
-    return list(lab_sections(DUMP_STEMS.get(name, name)))
+def sections(stem: str) -> list[tuple[str, str]]:
+    return list(lab_sections(stem))
 
 
-def text(name: str) -> str:
-    """All sections of a lab joined like the old dumps; skips the test if absent."""
-    parts = sections(name)
+def text(stem: str) -> str:
+    """All sections of a lab joined; skips the test if the lab is absent."""
+    parts = sections(stem)
     if not parts:
-        raise unittest.SkipTest(f"real lab for {name} not present")
+        raise unittest.SkipTest(f"real lab for {stem} not present")
     return "".join(f"{header}\n{body}\n" for header, body in parts)
+
+
+@dataclass(frozen=True)
+class RealText:
+    lab: Path
+    kind: str  # "config" | "textobject"
+    ident: str  # node id or textobject id
+    scope: str
+    node: Node | None
+    text: str
+
+    def ct(self, dialect: str) -> ConfigText:
+        store = (
+            Store("textobject", self.ident, "-")
+            if self.kind == "textobject"
+            else Store("startup", "startup", self.scope)
+        )
+        return ConfigText(
+            store=store,
+            node_id=None if self.kind == "textobject" else self.ident,
+            text=self.text,
+            dialect=dialect,
+            blob=None,
+            path=None,
+        )
+
+
+@cache
+def real_texts() -> tuple[RealText, ...]:
+    out: list[RealText] = []
+    for path in real_lab_paths():
+        lab = read_real(path)
+        nodes = lab.node_models()
+        for b in lab.config_blobs():
+            d = decode_blob(b.b64) if not b.self_closing else None
+            if d is not None:
+                out.append(
+                    RealText(
+                        path, "config", b.node_id, b.scope, nodes.get(b.node_id), d.text
+                    )
+                )
+        for b in lab.textobjects():
+            d = decode_blob(b.b64) if not b.self_closing else None
+            if d is not None:
+                out.append(RealText(path, "textobject", b.id, "-", None, d.text))
+    return tuple(out)
+
+
+def configs_with_template(*templates: str) -> Iterator[RealText]:
+    for rt in real_texts():
+        if (
+            rt.kind == "config"
+            and rt.node is not None
+            and rt.node.template in templates
+        ):
+            yield rt
+
+
+def textobjects() -> Iterator[RealText]:
+    return (rt for rt in real_texts() if rt.kind == "textobject")

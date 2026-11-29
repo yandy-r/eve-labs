@@ -8,7 +8,7 @@ from ipaddress import IPv4Interface
 from evelab.localize import dialects
 from evelab.localize.dialects import RenderCtx
 
-from .t11_real import configs_with_template
+from .realtexts import configs_with_template
 from .test_dialect_contract import DialectContractMixin, apply_edits, make_ct
 
 
