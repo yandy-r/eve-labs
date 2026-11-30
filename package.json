@@ -4,10 +4,10 @@
   "description": "EVE-NG Pro lab topology files",
   "packageManager": "pnpm@10.18.3",
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.9",
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
-    "markdownlint-cli": "^0.50.0",
+    "markdownlint-cli": "^0.50.1",
     "prettier": "^3.10.1"
   },
   "scripts": {
