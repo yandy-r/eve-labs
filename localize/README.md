@@ -263,6 +263,33 @@ change), unpinned labs, and that `localize/site.example.toml` matches `profile -
    checks that nothing is written).
 6. Commit: `feat(labs): add <lab> with localize manifest`.
 
+### Per-set sidecars
+
+When a sidecar device needs a different config per configset, put those sidecars in a subdirectory
+named after the configset:
+
+```text
+lab.unl
+lab_cfgs/3_fw1.txt                  # top level: mirror scope, else the node's active scope
+lab_cfgs/sdwan-vxlan-evpn/3_fw1.txt # set: always scope sdwan-vxlan-evpn
+```
+
+- `<set>` must be the exact name of a `<configset>` in the lab. Its sidecars take that scope (no
+  mirror guessing). An unknown set is a `SIDECAR_SET_UNKNOWN` blocker and its files are not loaded.
+- Sets are found only under the exact `<stem>_cfgs`, never under a `<stem>*_cfgs` glob match.
+- Top-level files and set folders may sit side by side. One sidecar per node per set is normal; a
+  node with a sidecar at the top level _and_ in a set is reported as `SIDECAR_DUPLICATE` (both are
+  kept).
+- `discover --update` writes one `sidecar_dirs` entry per folder (for example
+  `["lab_cfgs", "lab_cfgs/sdwan-vxlan-evpn"]`), and the `Stores:` line counts each set separately.
+  With `sidecar_dirs` set, only the listed folders are loaded; an entry may name a set folder
+  directly.
+- `[sidecar_map]` also takes set-relative keys, for a file whose name does not follow
+  `NN_<nodename>.txt`: `"sdwan-vxlan-evpn/edge.txt" = "3"`.
+- `localize-check` fails on a set that matches no configset (`SIDECAR_SET_UNKNOWN`) and on a set
+  folder with no `sidecar_dirs` entry (`SIDECAR_SET_UNPINNED`; fix it with `discover --update`).
+- Apply, write-back and the leak scan treat set sidecars like any other sidecar.
+
 After later edits in EVE: `discover --lab new --update` (on a reverted lab), review the diff, commit.
 `--update` keeps author decisions and refreshes networks, baselines and counts; it rewrites the file,
 so comments are not preserved. Check the `[segment.baseline] label` of segments whose networks have

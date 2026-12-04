@@ -404,11 +404,11 @@ def sidecar_encode(text: str, newline: str) -> bytes:
 
 
 def _sidecar_dirs(lab_path: Path) -> list[Path]:
-    """``<stem>_cfgs``, else the single ``<stem>*_cfgs`` (design 5.3)."""
+    """``<stem>_cfgs`` and its per-set dirs, else the single ``<stem>*_cfgs``."""
     parent, stem = lab_path.parent, lab_path.stem
     exact = parent / f"{stem}_cfgs"
     if exact.is_dir():
-        return [exact]
+        return [exact, *sorted(d for d in exact.iterdir() if d.is_dir())]
     hits = sorted(
         p
         for p in parent.glob(f"{glob_escape(stem)}*_cfgs")

@@ -2177,7 +2177,7 @@ def cmd_discover(sess: Session) -> None:
                     "(it would record local values)",
                     code="LOCALIZED",
                 )
-            previous = manifest.load(mpath)
+            previous = manifest.with_set_dirs(manifest.load(mpath), path)
         if not any(n.get("type", "bridge") != "bridge" for n in lab.networks()):
             ui.out(f"{rel}: no cloud networks, no manifest needed")
             continue

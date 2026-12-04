@@ -18,7 +18,7 @@ import tomllib
 import uuid
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
@@ -28,6 +28,7 @@ from evelab.common.tomlschema import TableReader, parse_address, parse_network
 from evelab.common.tomlw import TomlValue
 
 from .errors import LocalizeError
+from .stores import sidecar_set_dirs
 
 if TYPE_CHECKING:
     from .model import Analysis, Fact, Finding, Scheme, Segment
@@ -866,13 +867,72 @@ def _generated_by(update: bool) -> str:
 
 
 def _sidecar_dirs(a: Analysis) -> list[str]:
+    """Directories of the loaded sidecars, then every per-set dir on disk."""
     out: list[str] = []
     for ct in a.texts:
         if ct.store.kind != "sidecar":
             continue
-        parts = PurePosixPath(ct.store.name).parts
-        if len(parts) > 1 and parts[0] not in out:
-            out.append(parts[0])
+        d = PurePosixPath(ct.store.name).parent.as_posix()
+        if d != "." and d not in out:
+            out.append(d)
+    if a.lab.path is not None:
+        parent = a.lab.path.parent
+        for d in sidecar_set_dirs(a.lab.path):
+            rel = d.relative_to(parent).as_posix()
+            if rel not in out:
+                out.append(rel)
+    return out
+
+
+def with_set_dirs(m: Manifest, lab_path: Path) -> Manifest:
+    """``m`` with every per-set sidecar dir on disk added to ``sidecar_dirs``.
+
+    ``discover --update`` analyses with this so a new ``<stem>_cfgs/<set>/`` is
+    loaded (and counted) in the same run that pins it.  A manifest without
+    ``sidecar_dirs`` already loads every set and is returned unchanged.
+    """
+    if not m.sidecar_dirs:
+        return m
+    parent = Path(lab_path).parent
+    dirs = list(m.sidecar_dirs)
+    for d in sidecar_set_dirs(lab_path):
+        rel = d.relative_to(parent).as_posix()
+        if rel not in dirs:
+            dirs.append(rel)
+    return replace(m, sidecar_dirs=dirs)
+
+
+def _sidecar_set_findings(a: Analysis, m: Manifest) -> list[Finding]:
+    """Per-set sidecar dirs: unknown set, or no ``sidecar_dirs`` entry (check)."""
+    from .model import Finding
+
+    if a.lab.path is None:
+        return []
+    parent = a.lab.path.parent
+    listed = {PurePosixPath(e).as_posix().rstrip("/") for e in m.sidecar_dirs}
+    known = set(a.lab.configsets().values())
+    out: list[Finding] = []
+    for d in sidecar_set_dirs(a.lab.path):
+        rel = d.relative_to(parent).as_posix()
+        if d.name not in known:
+            out.append(
+                Finding(
+                    "SIDECAR_SET_UNKNOWN",
+                    "error",
+                    f"sidecar set {rel} matches no configset of the lab",
+                    [rel],
+                )
+            )
+        if rel not in listed:
+            out.append(
+                Finding(
+                    "SIDECAR_SET_UNPINNED",
+                    "error",
+                    f"sidecar set {rel} has no sidecar_dirs entry in the manifest "
+                    "(run discover --update)",
+                    [rel],
+                )
+            )
     return out
 
 
@@ -1234,6 +1294,7 @@ def check(
             )
     ix = _Index(a)
     out += _coverage(a, m, ix)
+    out += _sidecar_set_findings(a, m)
     for ms in m.segments:
         seg = ix.segments.get(ms.key)
         if seg is None:

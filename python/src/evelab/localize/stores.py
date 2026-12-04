@@ -10,12 +10,23 @@
   the scope of the blob it mirrors, else the node's active scope.
 
 Sidecar directories are resolved in order: manifest ``sidecar_dirs``;
-``<stem>_cfgs``; ``<stem>*_cfgs`` (directories that are the exact ``_cfgs`` of
-another lab next to this one are excluded).  More than one ``<stem>*_cfgs`` match
-without a manifest entry is ``blocker SIDECAR_AMBIGUOUS`` and no sidecar is loaded.
+``<stem>_cfgs`` plus its per-set subdirectories; ``<stem>*_cfgs`` (directories that
+are the exact ``_cfgs`` of another lab next to this one are excluded).  More than
+one ``<stem>*_cfgs`` match without a manifest entry is ``blocker SIDECAR_AMBIGUOUS``
+and no sidecar is loaded.
 A file is accepted only when ``NN`` is a node id **and** the name equals that
 node's name (``warn SIDECAR_MISMATCH`` otherwise); the manifest ``[sidecar_map]``
-(``"file" = "node id"``, key = file name or lab-relative path) forces a mapping.
+(``"file" = "node id"``, key = file name, set-relative ``<set>/<file>`` or
+lab-relative path) forces a mapping.
+
+Per-set sidecars: a subdirectory ``<stem>_cfgs/<set>/`` (only under the exact
+``<stem>_cfgs``, never under a glob match) holds the sidecars of configset
+``<set>``; they take that scope instead of mirror detection.  A manifest
+``sidecar_dirs`` entry may name ``<stem>_cfgs/<set>`` directly; with manifest
+entries, only the listed directories are loaded.  A set that matches no
+``<configset>`` of the lab is ``blocker SIDECAR_SET_UNKNOWN`` and its files are not
+loaded.  A node with a sidecar both at the top level and in a set (or twice in one
+set) is ``warn SIDECAR_DUPLICATE``; one sidecar per set is normal.
 
 Sidecars are read as bytes and decoded as UTF-8 with ``surrogateescape``; the
 text is **not** newline-normalised, so spans are exact.
@@ -35,7 +46,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal
 
@@ -57,6 +68,7 @@ __all__ = [
     "find_sidecar_dirs",
     "is_garbage_text",
     "load_texts",
+    "sidecar_set_dirs",
 ]
 
 SIDECAR_RE = re.compile(r"^(\d+)_(.+)\.txt$")
@@ -276,11 +288,33 @@ def _textobjects(lab: RawLab, findings: list[Finding]) -> list[ConfigText]:
 
 @dataclass
 class SidecarDirs:
-    """Resolved sidecar directories (``source``: manifest | exact | glob | none)."""
+    """Resolved sidecar directories (``source``: manifest | exact | glob | none).
+
+    ``sets`` maps each per-set directory in ``dirs`` to its set (configset) name.
+    """
 
     dirs: list[Path]
     source: Literal["manifest", "exact", "glob", "none", "ambiguous"]
     findings: list[Finding]
+    sets: dict[Path, str] = field(default_factory=dict)
+
+
+def sidecar_set_dirs(lab_path: Path) -> list[Path]:
+    """Per-set subdirectories of the exact ``<stem>_cfgs`` of ``lab_path``, sorted."""
+    lab_path = Path(lab_path)
+    exact = lab_path.parent / f"{lab_path.stem}{SIDECAR_SUFFIX}"
+    if not exact.is_dir():
+        return []
+    return sorted(d for d in exact.iterdir() if d.is_dir())
+
+
+def _set_name(d: Path, exact: Path) -> str | None:
+    """Set name of ``d`` when it is a direct subdirectory of ``exact``."""
+    try:
+        same = d.parent.resolve() == exact.resolve()
+    except OSError:
+        return None
+    return d.name if same else None
 
 
 def find_sidecar_dirs(lab_path: Path, manifest: Manifest | None) -> SidecarDirs:
@@ -288,13 +322,18 @@ def find_sidecar_dirs(lab_path: Path, manifest: Manifest | None) -> SidecarDirs:
     lab_path = Path(lab_path)
     parent = lab_path.parent
     stem = lab_path.stem
+    exact = parent / f"{stem}{SIDECAR_SUFFIX}"
     findings: list[Finding] = []
     if manifest is not None and manifest.sidecar_dirs:
         dirs: list[Path] = []
+        sets: dict[Path, str] = {}
         for entry in manifest.sidecar_dirs:
             d = parent / PurePosixPath(entry)
             if d.is_dir():
                 dirs.append(d)
+                name = _set_name(d, exact)
+                if name is not None:
+                    sets[d] = name
             else:
                 findings.append(
                     Finding(
@@ -304,10 +343,12 @@ def find_sidecar_dirs(lab_path: Path, manifest: Manifest | None) -> SidecarDirs:
                         [entry],
                     )
                 )
-        return SidecarDirs(dirs, "manifest", findings)
-    exact = parent / f"{stem}{SIDECAR_SUFFIX}"
+        return SidecarDirs(dirs, "manifest", findings, sets)
     if exact.is_dir():
-        return SidecarDirs([exact], "exact", findings)
+        set_dirs = sidecar_set_dirs(lab_path)
+        return SidecarDirs(
+            [exact, *set_dirs], "exact", findings, {d: d.name for d in set_dirs}
+        )
     candidates = []
     if parent.is_dir():
         for d in sorted(parent.iterdir()):
@@ -344,26 +385,34 @@ def _relpath(path: Path, base: Path) -> str:
         return path.as_posix()
 
 
-def _map_lookup(sidecar_map: Mapping[str, str], rel: str, name: str) -> str | None:
+def _map_lookup(
+    sidecar_map: Mapping[str, str], rel: str, name: str, set_name: str | None = None
+) -> str | None:
     if rel in sidecar_map:
         return sidecar_map[rel]
+    if set_name is not None and f"{set_name}/{name}" in sidecar_map:
+        return sidecar_map[f"{set_name}/{name}"]
     return sidecar_map.get(name)
 
 
 def _candidate_files(
-    dirs: list[Path], parent: Path, sidecar_map: Mapping[str, str]
-) -> list[Path]:
-    files: dict[Path, None] = {}
+    dirs: list[Path],
+    parent: Path,
+    sidecar_map: Mapping[str, str],
+    sets: Mapping[Path, str],
+) -> list[tuple[Path, str | None]]:
+    """``(file, set name or None)`` of every sidecar candidate, in load order."""
+    files: dict[Path, str | None] = {}
     for d in dirs:
         for f in sorted(d.iterdir()):
             if f.is_file():
-                files[f] = None
+                files[f] = sets.get(d)
     for key in sidecar_map:
         if "/" in key:
             f = parent / PurePosixPath(key)
             if f.is_file():
                 files.setdefault(f, None)
-    return list(files)
+    return list(files.items())
 
 
 def _pick_mirror(
@@ -406,10 +455,30 @@ def _sidecars(
         by_node.setdefault(ct.node_id, []).append(ct)
 
     out: list[ConfigText] = []
-    seen_nodes: dict[str, str] = {}
-    for f in _candidate_files(resolved.dirs, parent, sidecar_map):
+    set_scopes = set(configsets.values())
+    unknown = sorted(
+        {name for name in resolved.sets.values() if name not in set_scopes}
+    )
+    for name in unknown:
+        dirs = [_relpath(d, parent) for d, s in resolved.sets.items() if s == name]
+        findings.append(
+            Finding(
+                "SIDECAR_SET_UNKNOWN",
+                "blocker",
+                f"sidecar set {name!r} ({', '.join(dirs)}) matches no configset "
+                "of the lab; its sidecars are not loaded",
+                dirs,
+            )
+        )
+    seen_top: dict[str, str] = {}
+    seen_set: dict[tuple[str, str], str] = {}
+    any_set: dict[str, str] = {}
+    candidates = _candidate_files(resolved.dirs, parent, sidecar_map, resolved.sets)
+    for f, set_name in candidates:
+        if set_name in unknown:
+            continue
         rel = _relpath(f, parent)
-        forced = _map_lookup(sidecar_map, rel, f.name)
+        forced = _map_lookup(sidecar_map, rel, f.name, set_name)
         m = SIDECAR_RE.match(f.name)
         if forced is not None:
             node_id = forced
@@ -444,22 +513,31 @@ def _sidecars(
                 continue
         raw = f.read_bytes()
         text = raw.decode(SIDECAR_ENCODING, SIDECAR_ERRORS)
-        if node_id in seen_nodes:
+        if set_name is None:
+            dup = seen_top.get(node_id) or any_set.get(node_id)
+            seen_top.setdefault(node_id, rel)
+        else:
+            dup = seen_set.get((node_id, set_name)) or seen_top.get(node_id)
+            seen_set.setdefault((node_id, set_name), rel)
+            any_set.setdefault(node_id, rel)
+        if dup is not None:
             findings.append(
                 Finding(
                     "SIDECAR_DUPLICATE",
                     "warn",
                     f"node {node_id} has more than one sidecar "
-                    f"({seen_nodes[node_id]}, {rel}); both are kept",
-                    [seen_nodes[node_id], rel],
+                    f"({dup}, {rel}); both are kept",
+                    [dup, rel],
                 )
             )
+        own = by_node.get(node_id, [])
+        if set_name is not None:
+            own = [ct for ct in own if ct.store.scope == set_name]
+            mirror, has_blobs = _pick_mirror(raw, node, own, configsets, canonical)
+            scope = set_name
         else:
-            seen_nodes[node_id] = rel
-        mirror, has_blobs = _pick_mirror(
-            raw, node, by_node.get(node_id, []), configsets, canonical
-        )
-        scope = mirror if mirror is not None else active_scope(node, configsets)
+            mirror, has_blobs = _pick_mirror(raw, node, own, configsets, canonical)
+            scope = mirror if mirror is not None else active_scope(node, configsets)
         store = Store("sidecar", rel, scope)
         if b"\x00" in raw or is_garbage_text(text):
             findings.append(
