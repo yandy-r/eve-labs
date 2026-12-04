@@ -400,8 +400,13 @@ def _candidate_files(
     parent: Path,
     sidecar_map: Mapping[str, str],
     sets: Mapping[Path, str],
+    exact: Path,
 ) -> list[tuple[Path, str | None]]:
-    """``(file, set name or None)`` of every sidecar candidate, in load order."""
+    """``(file, set name or None)`` of every sidecar candidate, in load order.
+
+    A lab-relative ``[sidecar_map]`` key adds its file even outside the loaded
+    dirs, except a file inside a per-set dir that is not loaded (unlisted set).
+    """
     files: dict[Path, str | None] = {}
     for d in dirs:
         for f in sorted(d.iterdir()):
@@ -410,8 +415,8 @@ def _candidate_files(
     for key in sidecar_map:
         if "/" in key:
             f = parent / PurePosixPath(key)
-            if f.is_file():
-                files.setdefault(f, None)
+            if f.is_file() and f not in files and _set_name(f.parent, exact) is None:
+                files[f] = None
     return list(files.items())
 
 
@@ -473,7 +478,10 @@ def _sidecars(
     seen_top: dict[str, str] = {}
     seen_set: dict[tuple[str, str], str] = {}
     any_set: dict[str, str] = {}
-    candidates = _candidate_files(resolved.dirs, parent, sidecar_map, resolved.sets)
+    exact = parent / f"{lab_path.stem}{SIDECAR_SUFFIX}"
+    candidates = _candidate_files(
+        resolved.dirs, parent, sidecar_map, resolved.sets, exact
+    )
     for f, set_name in candidates:
         if set_name in unknown:
             continue

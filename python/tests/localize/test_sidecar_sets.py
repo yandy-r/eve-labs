@@ -200,6 +200,17 @@ class SidecarMapTests(unittest.TestCase):
         texts, _ = load_texts(lab, manifest=man)
         self.assertNotIn(f"basic_cfgs/{SET}/router.txt", _sidecars(texts))
 
+    def test_lab_relative_key_cannot_pull_in_an_unlisted_set(self) -> None:
+        path = _with_set(files={"router.txt": b"hostname rtr1\n!\nend\n"})
+        lab = RawLab.read(path)
+        key = f"basic_cfgs/{SET}/router.txt"
+        man = _manifest(lab, sidecar_dirs=["basic_cfgs"], sidecar_map={key: "1"})
+        texts, _ = load_texts(lab, manifest=man)
+        self.assertNotIn(key, _sidecars(texts))
+        man.sidecar_dirs.append(f"basic_cfgs/{SET}")
+        texts, _ = load_texts(lab, manifest=man)
+        self.assertEqual(_sidecars(texts)[key].store.scope, SET)
+
 
 class UpdateAndReportTests(unittest.TestCase):
     def test_generate_writes_sidecar_dirs_per_set(self) -> None:
