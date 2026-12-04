@@ -790,7 +790,9 @@ def _mirror_findings(changes: Changes) -> list[Finding]:
     except LocalizeError:
         return []  # reported by validate_written
     touched = {_key(f.path): f for f in changes.files if f.kind == "sidecar"}
-    dirs = {d.resolve() for d in _sidecar_dirs(Path(lab.path))}
+    lab_path = Path(lab.path)
+    exact = (lab_path.parent / f"{lab_path.stem}_cfgs").resolve()
+    dirs = {d.resolve() for d in _sidecar_dirs(lab_path)}
     dirs.update(f.path.parent.resolve() for f in touched.values())
 
     def payloads(rl: RawLab) -> dict[str, list[tuple[str, bytes]]]:
@@ -815,7 +817,10 @@ def _mirror_findings(changes: Changes) -> list[Finding]:
             sb = fc.before if fc else p.read_bytes()
             sa = fc.after if fc else sb
             a_map = dict(after_p.get(m.group(1), []))
+            own = f"cs:{d.name}" if d.parent.resolve() == exact else None
             for scope, data in before_p.get(m.group(1), []):
+                if own is not None and scope != own:
+                    continue  # a set sidecar mirrors only its own configset
                 if data == sb and a_map.get(scope) != sa:
                     found.append(
                         _err(

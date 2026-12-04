@@ -13,9 +13,10 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from evelab.common.codec import decode_blob
-from evelab.common.unl import RawLab
+from evelab.common.codec import decode_blob, encode_blob
+from evelab.common.unl import RawLab, splice
 from evelab.localize import manifest as M
+from evelab.localize.apply import Changes, FileChange, _mirror_findings
 from evelab.localize.apply import _sidecar_dirs as apply_sidecar_dirs
 from evelab.localize.cli import _store_line
 from evelab.localize.discover import analyse
@@ -273,6 +274,32 @@ class WritePathTests(unittest.TestCase):
             d.relative_to(path.parent).as_posix() for d in apply_sidecar_dirs(path)
         ]
         self.assertEqual(names, ["basic_cfgs", f"basic_cfgs/{SET}"])
+
+    def _mirror_codes(self, set_file: str, node_id: str, scope: str) -> list[str]:
+        """Edit node ``node_id``'s ``scope`` blob; a set sidecar holds its old bytes."""
+        path = minilab_path("basic")
+        (path.parent / "basic_cfgs" / "4_srv1.txt").unlink()  # top-level mirror
+        lab = RawLab.read(path)
+        d = path.parent / "basic_cfgs" / SET
+        d.mkdir()
+        (d / set_file).write_bytes(_blob(lab, node_id, scope))
+        blob = next(
+            b for b in lab.config_blobs() if b.node_id == node_id and b.scope == scope
+        )
+        dec = decode_blob(blob.b64)
+        assert dec is not None
+        new = encode_blob(dec.text + "! edited\n", dec)
+        after = splice(lab.raw, [lab.blob_edit(blob, new)])
+        unl = FileChange(path, path, "unl", lab.raw, after)
+        return [f.code for f in _mirror_findings(Changes(lab, [unl], []))]
+
+    def test_set_sidecar_mirrors_only_its_own_configset(self) -> None:
+        # same bytes as node 4's *startup* blob, but it lives in the alt-scheme set
+        self.assertEqual(self._mirror_codes("4_srv1.txt", "4", "startup"), [])
+
+    def test_set_sidecar_mirror_of_its_configset_is_validated(self) -> None:
+        codes = self._mirror_codes("1_rtr1.txt", "1", f"cs:{SET}")
+        self.assertEqual(codes, ["VALIDATION_MIRROR"])
 
 
 if __name__ == "__main__":
