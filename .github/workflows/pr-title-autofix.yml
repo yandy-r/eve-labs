@@ -16,9 +16,13 @@ name: PR title autofix
 # the repo's GITHUB_TOKEN. The existing pr-title.yml validator re-runs on the
 # edited title. Both passes are idempotent so re-runs on already-clean titles
 # are a no-op and the title-edit webhook can't ping-pong.
+#
+# Runs on `pull_request`, not `pull_request_target`: GitHub blocks
+# `pull_request_target` on public repositories by default. A fork PR's token is
+# read-only, so the job only runs for PRs from branches in this repository.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened]
 
 permissions:
@@ -32,6 +36,7 @@ concurrency:
 jobs:
   autofix:
     name: Strip placeholder prefix from PR title
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Strip placeholder prefix

@@ -8,10 +8,14 @@
 # The PR title becomes the squash-merge commit subject verbatim in git log and
 # is the wording for its CHANGELOG.md entry — that's why this check is required
 # to merge.
+#
+# Runs on `pull_request`, not `pull_request_target`: GitHub blocks
+# `pull_request_target` on public repositories by default, and the check needs
+# only read access to the event payload.
 name: PR title
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
