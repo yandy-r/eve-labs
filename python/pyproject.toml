@@ -25,17 +25,6 @@ evelab = ["py.typed"]
 line-length = 88
 target-version = "py311"
 src = ["src", "."]
-extend-exclude = [
-    "node_modules",
-    "build",
-    "dist",
-    ".venv",
-    "venv",
-    "__pycache__",
-    ".mypy_cache",
-    ".pytest_cache",
-    ".ruff_cache",
-]
 
 [tool.ruff.lint]
 select = [
@@ -62,16 +51,3 @@ known-first-party = ["evelab", "tests"]
 [tool.black]
 line-length = 88
 target-version = ["py311"]
-extend-exclude = '''
-/(
-    node_modules
-  | build
-  | dist
-  | \.venv
-  | venv
-  | __pycache__
-  | \.mypy_cache
-  | \.pytest_cache
-  | \.ruff_cache
-)/
-'''

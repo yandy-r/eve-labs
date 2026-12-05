@@ -3,37 +3,13 @@
   "vcs": {
     "enabled": true,
     "clientKind": "git",
-    "useIgnoreFile": false
+    "useIgnoreFile": true
   },
   "files": {
     "ignoreUnknown": true,
     "includes": [
       "**",
-      "!!node_modules",
-      "!!target",
-      "!!build",
-      "!!dist",
-      "!!out",
-      "!!coverage",
-      "!!vendor",
-      "!!.venv",
-      "!!venv",
-      "!!env",
-      "!!__pycache__",
-      "!!.mypy_cache",
-      "!!.pytest_cache",
-      "!!.ruff_cache",
-      "!!.next",
-      "!!.nuxt",
-      "!!.cache",
-      "!!.terraform",
-      "!!package-lock.json",
-      "!!yarn.lock",
       "!!pnpm-lock.yaml",
-      "!!bun.lockb",
-      "!!.cursor-plugin",
-      "!!.codex-plugin",
-      "!!.opencode-plugin",
       "!!python/tests/localize/golden",
       "!!python/tests/localize/fixtures"
     ]
