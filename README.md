@@ -140,8 +140,9 @@ changes files under `.github/`; format those locally.
 
 ## Releasing
 
-Releases are trunk-only: tags `vX.Y.Z` cut from `main` by a maintainer. See
-[`RELEASING.md`](RELEASING.md) for the rules and steps.
+Releases are trunk-only: tags `vX.Y.Z` cut from `main` by a maintainer. Pushing the tag runs
+the `Release` workflow, which publishes a GitHub Release with that version's
+[`CHANGELOG.md`](CHANGELOG.md) section. See [`RELEASING.md`](RELEASING.md) for the rules and steps.
 
 ## License
 

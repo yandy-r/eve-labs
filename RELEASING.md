@@ -10,7 +10,8 @@ from somewhere else after the fact.
 ## Current state
 
 The block below is read by tools; the table is generated from it. Change both with
-`release-state-update.sh` (or `/ycc:release-model`), never by hand.
+`scripts/release-state-update.sh` (or `/ycc:release-model`), never by hand; `make test`
+fails when the table drifts from the block.
 
 <!-- ycc-release-state
 model: trunk-only
@@ -67,14 +68,19 @@ release that flips them.
 ## Releasing
 
 Tags follow `vX.Y.Z`. Version files: none (tags only). Changelog:
-none yet. `.github/workflows/release.yml` publishes a GitHub Release on the tag.
+[`CHANGELOG.md`](CHANGELOG.md) ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
+`.github/workflows/release.yml` publishes a GitHub Release on the tag, using the tag's
+`CHANGELOG.md` section as its notes (`scripts/release-notes.sh vX.Y.Z` prints them).
 
 ### Every release — from `main`
 
-1. On `main`, commit `chore(release): vX.Y.Z` with the changelog entry and the version
-   bump.
-2. Push an annotated tag `vX.Y.Z`.
-3. Publish the release notes.
+1. On `main`, commit `chore(release): vX.Y.Z` that moves the `[Unreleased]` entries in
+   `CHANGELOG.md` to a new `## [X.Y.Z] - YYYY-MM-DD` section. There is no version file
+   to bump.
+2. Push an annotated tag `vX.Y.Z` on that commit (`git tag -a vX.Y.Z -m vX.Y.Z`).
+3. The release workflow publishes the GitHub Release. It fails without publishing if the
+   tag is lightweight, not on `main`, or has no `CHANGELOG.md` section; fix the cause and
+   re-run the job.
 
 `/ycc:releaser` automates these steps and checks you are on the right branch.
 

@@ -61,7 +61,7 @@ jobs:
               gh pr ready "$PR_NUMBER" --undo
             fi
             gh pr comment "$PR_NUMBER" --body \
-              "This PR title (\`$PR_TITLE\`) is a placeholder. The PR title is the squash-merge commit subject and lands in \`CHANGELOG.md\` verbatim — please rewrite it as a Conventional Commit (e.g. \`feat(scope): …\`). The PR has been marked as draft."
+              "This PR title (\`$PR_TITLE\`) is a placeholder. The PR title is the squash-merge commit subject and the wording for its \`CHANGELOG.md\` entry — please rewrite it as a Conventional Commit (e.g. \`feat(scope): …\`). The PR has been marked as draft."
             exit 0
           fi
 

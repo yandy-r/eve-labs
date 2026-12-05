@@ -5,8 +5,9 @@
 #   - AGENTS.md                        (canonical project rules; CLAUDE.md imports it)
 #   - .github/copilot-instructions.md  (code-agent pointer to AGENTS.md)
 #
-# The PR title becomes the squash-merge commit subject verbatim and lands in
-# CHANGELOG.md / git log as-is — that's why this check is required to merge.
+# The PR title becomes the squash-merge commit subject verbatim in git log and
+# is the wording for its CHANGELOG.md entry — that's why this check is required
+# to merge.
 name: PR title
 
 on:
@@ -51,5 +52,5 @@ jobs:
             The PR title subject "{subject}" looks like a placeholder.
             Remove "[WIP]" / "[Draft]" / "Draft:" / "WIP:" / "Initial plan"
             and use a Conventional Commit title — the PR title becomes the
-            squash-merge commit subject and lands in CHANGELOG.md verbatim.
+            squash-merge commit subject and the wording for its CHANGELOG.md entry.
             Use GitHub's native Draft PR status for work-in-progress instead.
