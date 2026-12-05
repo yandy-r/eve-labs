@@ -33,12 +33,23 @@ format-unstaged:
 	./scripts/style.sh format --unstaged
 # --- end ycc:formatters managed block ---
 
-.PHONY: test check-labs
+.PHONY: test check-labs release-check
 
-test: check-labs localize-test localize-check
+test: check-labs localize-test localize-check release-check
 
 check-labs:
 	./scripts/check-labs.py
+
+# CHANGELOG.md shape, and RELEASING.md's Current state table matches its block
+# (scripts/release-state-update.sh; see RELEASING.md)
+release-check:
+	./scripts/release-notes.sh --check
+	@drift="$$(./scripts/release-state-update.sh --render --dry-run)"; \
+	if [ -n "$$drift" ]; then \
+	  printf '%s\n' "$$drift"; \
+	  echo "RELEASING.md table is out of date: run ./scripts/release-state-update.sh --render" >&2; \
+	  exit 1; \
+	fi
 
 # eve-localize (scripts/eve-localize -> python/src/evelab/localize; guide: localize/README.md)
 .PHONY: localize localize-check localize-test localize-sync

@@ -1,0 +1,72 @@
+# Publishes a GitHub Release when a maintainer pushes a `vX.Y.Z` tag cut from main.
+#
+# Steps and rules: RELEASING.md § Releasing. The release notes are the tag's
+# `## [X.Y.Z]` section of CHANGELOG.md (scripts/release-notes.sh). The job fails
+# before publishing anything if the tag is not an annotated `vX.Y.Z` tag on
+# main, or if CHANGELOG.md has no notes for it. Re-running the job for a tag
+# that already has a release updates its notes instead of failing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the GitHub Release for the pushed tag
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag is an annotated vX.Y.Z tag on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '$TAG' is not of the form vX.Y.Z"
+            exit 1
+          fi
+          # actions/checkout rewrites the tag ref; fetch the real one to see its type.
+          git fetch --no-tags origin "+refs/tags/${TAG}:refs/tags/${TAG}" \
+            +refs/heads/main:refs/remotes/origin/main
+          if [[ "$(git cat-file -t "refs/tags/${TAG}")" != "tag" ]]; then
+            echo "::error::Tag '$TAG' is lightweight; push an annotated tag (git tag -a)"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "${TAG}^{commit}" origin/main; then
+            echo "::error::Tag '$TAG' is not on main; every release is tagged from main"
+            exit 1
+          fi
+
+      - name: Read release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          ./scripts/release-notes.sh --check
+          ./scripts/release-notes.sh "$TAG" >"${RUNNER_TEMP}/release-notes.md"
+          cat "${RUNNER_TEMP}/release-notes.md"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          notes="${RUNNER_TEMP}/release-notes.md"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file "$notes"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$TAG" --notes-file "$notes"
+          fi

@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to eve-labs are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases are tagged
+`vX.Y.Z` from `main` (see [RELEASING.md](RELEASING.md)).
+
+Add an entry under `[Unreleased]` when a change matters to someone using the labs or tools.
+Group entries under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`.
+Write each one from the merged PR's Conventional Commit title. At release time the
+`[Unreleased]` entries move to a new `## [X.Y.Z] - YYYY-MM-DD` section. The release workflow
+publishes that section as the GitHub Release notes.
+
+## [Unreleased]
+
+### Added
+
+- Release workflow (`.github/workflows/release.yml`): pushing a `vX.Y.Z` tag on `main`
+  publishes a GitHub Release with that version's notes from this file.
+- `scripts/release-state-update.sh` to change the release state in `RELEASING.md`, and
+  `scripts/release-notes.sh` to read and check this changelog.

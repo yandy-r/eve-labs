@@ -1,7 +1,8 @@
 <!--
   Required check: .github/workflows/pr-title.yml validates this PR's title as
   a Conventional Commit. The title becomes the squash-merge commit subject
-  and lands in CHANGELOG.md / git log verbatim — write it as it should read.
+  in git log verbatim and is the wording for its CHANGELOG.md entry — write it
+  as it should read.
   Agent workflow reference: .github/copilot-instructions.md
   Canonical project rules: AGENTS.md
 -->
