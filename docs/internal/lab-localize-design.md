@@ -1,6 +1,6 @@
 # eve-localize: final design
 
-Status: implemented · Owner: repo maintainers · Target: Python 3.11+ stdlib only
+Status: v1 implemented (gaps: sections 1.3, 13.1, 15) · Owner: repo maintainers · Target: Python 3.11+ stdlib only
 
 This document combines three candidate designs and the judges' reviews of them into one buildable design.
 The baseline is **Design 2 (discovery-first, plugin-based)**, because the user asked for a tool that adapts when "other
@@ -12,6 +12,9 @@ labs and scenarios" are added. Grafted onto it:
   checked by hash, a journal with undo, a segment/scheme matrix, the bridge roles wizard, and explicit blockers.
 
 Every gap the judges raised is either closed or explicitly scoped out (section 15).
+
+Task ids (T1-T23) in the "Resolutions applied" notes refer to the implementation plan that built v1. The plan was
+removed after it shipped; `git log` on this file has it.
 
 ---
 
@@ -194,7 +197,8 @@ python/
     common/                          # test_textutil.py test_codec.py test_unl.py test_tomlw.py test_hostenv.py
     localize/
       fixtures/snippets/<dialect>/*.txt + *.facts.json
-      fixtures/minilabs/*.unl        # synthetic edge-case labs
+      fixtures/minilabs/*.unl.fixture  # synthetic edge-case labs; never *.unl (EVE would list them).
+                                     # labfiles.py copies them to a temp dir as <stem>.unl
       golden/<stem>.scan.json        # discovery goldens
       golden/<stem>.answers.toml     # synthetic "site B" answers per lab
       test_stores.py
@@ -442,7 +446,7 @@ import Path`.
   `LocalizeError(message="", *, code=None, refs=())`.
 - Only `Span`, `NameToken` are frozen. Everything else is a plain mutable dataclass exactly as listed (`Fact.segment`,
   `Fact.confidence` etc. are set during attribution).
-- `__pycache__/` is not yet in `.gitignore`; T22 adds it with the other entries.
+- `__pycache__/` is in `.gitignore`.
 
 **Resolutions applied when `unl.py` / `codec.py` were written (T3)** — all additive to section 3.2
 
@@ -1149,8 +1153,8 @@ localized_params=None, leaks=True)`. `m=None` returns `UNPINNED` (warn) when the
   scheme when unpinned) not covered by a fact of that segment or of a param, plus occurrences of param baseline values
   (IPv4, domains) not covered by a param or segment fact; one `LEAK` finding per (segment|params, store, node) with up
   to 5 examples and line numbers. On the real labs a fresh draft checks clean except real `LEAK`s (sdwan c8kv-75 NAT
-  statics / ACL wildcards / route-map next hops and a FortiGate comment naming `10.100.201.31`) which T20 must resolve
-  (rule, protect or accepted warning). VLAN-number and label leaks are not scanned.
+  statics / ACL wildcards / route-map next hops and a FortiGate comment naming `10.100.201.31`) which the real-lab manifests
+  resolve (rule, protect or accepted warning). VLAN-number and label leaks are not scanned.
 
 **Resolutions applied when the real-lab manifests and repo wiring were written (T20, T22)** — additive
 
@@ -2215,7 +2219,7 @@ review section.
 | 4   | Bridge names containing external text (`Net-mgmt-203iface_*`, `Net-R14iface_16`)                          | bridges excluded from rename, hints and text propagation                                                                                                      |
 | 5   | Number in name ≠ tag (`EVE-MGMT-203`=tag 2; `mgmt-104`; `mgmt58`; `203-67`)                               | NameExplainer classes; display and suggestion only; ambiguous → ask                                                                                           |
 | 6   | Untagged segments (azure, nexus, lab1, junos mgmt)                                                        | no tag question; tagging request → STRUCTURAL blocker with exact lines                                                                                        |
-| 7   | DHCP uplinks                                                                                              | DHCP status; bridge question plus "target must provide DHCP"; no subnet question; T22 transform later                                                         |
+| 7   | DHCP uplinks                                                                                              | DHCP status; bridge question plus "target must provide DHCP"; no subnet question; a structural transform later (13.3)                                         |
 | 8   | Attached nodes with no config (Forti/F5 in junos/backbone, ccie EI controllers)                           | LABEL_ONLY; bridge and label only; never borrow values from sibling labs                                                                                      |
 | 9   | Values only in a textobject (nexus 21/3)                                                                  | manifest `label_value`; documentation-only prompt; text-node splice                                                                                           |
 | 10  | SVG/CSS numbers in textobjects                                                                            | html text nodes only; unchanged blobs not re-encoded                                                                                                          |
