@@ -18,7 +18,7 @@ from __future__ import annotations
 import unittest
 from functools import cache
 
-from evelab.localize import cli, manifest, planner, ui
+from evelab.localize import answers, manifest, planner, ui
 from evelab.localize.discover import analyse
 from evelab.localize.model import Analysis
 from evelab.localize.profile import LabOverride, Profile, ScenarioAnswer
@@ -75,7 +75,7 @@ class RescanAnswersTest(unittest.TestCase):
                 "ntp": {"pool.ntp.org": "time.example.net"},
             }
         )
-        got = cli.rescan_answers(ans)
+        got = answers.rescan_answers(ans)
         self.assertEqual(
             got.maps,
             {
@@ -85,7 +85,7 @@ class RescanAnswersTest(unittest.TestCase):
         )
         self.assertIn("dns", ans.maps)  # the caller's answers are not mutated
         plain = Profile(maps={"dns": {"1.1.1.1": "9.9.9.9"}})
-        self.assertIs(cli.rescan_answers(plain), plain)
+        self.assertIs(answers.rescan_answers(plain), plain)
 
 
 class SwapApplyTest(TreeCase):

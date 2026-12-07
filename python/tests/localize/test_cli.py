@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 from evelab.common.unl import RawLab
-from evelab.localize import apply, cli
+from evelab.localize import answers, apply, cli
 
 from .labfiles import REPO, real_lab_paths
 
@@ -164,10 +164,10 @@ class ShimTests(unittest.TestCase):
             ]
         }
         self.assertEqual(
-            cli.parse_json_answers(doc, "x"), {"a/vlan": "20", "b/enabled": "no"}
+            answers.parse_json_answers(doc, "x"), {"a/vlan": "20", "b/enabled": "no"}
         )
         self.assertEqual(
-            cli.parse_json_answers({"answers": {"q": ["1.1.1.1", "2.2.2.2"]}}, "x"),
+            answers.parse_json_answers({"answers": {"q": ["1.1.1.1", "2.2.2.2"]}}, "x"),
             {"q": "1.1.1.1, 2.2.2.2"},
         )
 

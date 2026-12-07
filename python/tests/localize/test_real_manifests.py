@@ -19,7 +19,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evelab.localize import cli, dialects, manifest
+from evelab.localize import cli, dialects, example, manifest
 from evelab.localize.discover import analyse, manifest_rules
 from evelab.localize.discover.topology import with_rules
 from evelab.localize.manifest import LocalRule, Manifest
@@ -127,7 +127,7 @@ class TestRealManifests(unittest.TestCase):
         text = out.getvalue() + err.getvalue()
         self.assertEqual(code, 0, text)
         self.assertNotIn("STALE_EXAMPLE", text)
-        self.assertTrue((REPO / cli.EXAMPLE_PROFILE).is_file())
+        self.assertTrue((REPO / example.EXAMPLE_PROFILE).is_file())
 
 
 class TestManifestRules(unittest.TestCase):

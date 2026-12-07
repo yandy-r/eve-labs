@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import difflib
 import json
 import os
 import subprocess
@@ -34,7 +33,6 @@ import sys
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 from typing import IO, Any
 
@@ -42,19 +40,14 @@ from evelab.common import hostenv, labfiles
 from evelab.common.paths import SCRIPTS_DIR
 from evelab.common.unl import RawLab
 
-from . import SCHEMA, __version__, apply, manifest, planner, profile
+from . import SCHEMA, __version__, answers, apply, example, manifest, planner, profile
+from . import state as lab_state
 from .discover import AnalyseOptions, analyse
 from .errors import LocalizeError
-from .manifest import Baseline, Manifest
-from .model import Analysis, Edit, Finding, Plan, Segment
-from .profile import Answers, LabOverride, Profile, SegmentAnswer
+from .manifest import Manifest
+from .model import Analysis, Edit, Finding, Plan
+from .profile import Answers, Profile, SegmentAnswer
 from .scenarios import PARAM_KINDS, Question, apply_answer, load_builtin
-from .scenarios.base import (
-    ValueMaps,
-    canonical_scheme,
-    current_bridge,
-    primary_label,
-)
 from .ui import UI, PickerRow, QuitRequested, UnansweredError, sanitize
 
 __all__ = ["COMMANDS", "Runtime", "build_parser", "main"]
@@ -79,14 +72,10 @@ ALIASES = {"localize": "run", "list": "scan", "localize-check": "check"}
 WRITING = ("run", "apply", "revert")
 EXIT_PRIORITY = (5, 4, 3, 2, 1)
 BLOCKING = ("conflict", "blocker", "error")
-_ANSWER_SOURCES = ("from ", "map.", "scenarios.", "site_routes.")
 _SEV_RANK = {"info": 0, "warn": 1, "conflict": 2, "blocker": 3, "error": 4}
-EXAMPLE_PROFILE = Path("localize") / "site.example.toml"
 DEFAULT_PROFILE = Path(".localize") / "site.toml"
 PLUGINS_ENV = "EVE_LOCALIZE_PLUGINS"
 FIX_PERMS = SCRIPTS_DIR / "fix-lab-permissions.sh"
-# manifest param key/kind -> services [map.<kind>]
-_PARAM_MAP_KIND = {"dns": "dns", "ntp": "ntp", "domain": "domain", "sla": "probe"}
 
 
 # --------------------------------------------------------------------------- #
@@ -368,18 +357,6 @@ def load_plugins(sess: Session) -> None:
         dialects.load_packs(dirs)
 
 
-def used_plugin_dialects(a: Analysis) -> dict[str, str]:
-    """``{dialect: plugin source file}`` for the plugin dialects ``a`` parsed
-    texts with (recorded in ``state.json`` by apply)."""
-    from . import dialects
-
-    return {
-        ct.dialect: dialects.PLUGIN_SOURCES[ct.dialect]
-        for ct in a.texts
-        if ct.dialect in dialects.PLUGIN_SOURCES
-    }
-
-
 def check_recorded_dialects(rel: str, entry: Mapping[str, Any] | None) -> None:
     """Refuse (UNKNOWN_DIALECT) to work on a lab localized with plugin
     dialects that are not loaded now: re-planning without them would leave
@@ -430,125 +407,6 @@ def load_lab(sess: Session, path: Path) -> LabCtx:
 # --------------------------------------------------------------------------- #
 
 
-def _stringify(value: object) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        return "yes" if value else "no"
-    if isinstance(value, list | tuple):
-        return ", ".join(str(v) for v in value)
-    if isinstance(value, dict):
-        return ", ".join(f"{k}={v}" for k, v in value.items())
-    return str(value)
-
-
-def parse_json_answers(data: object, source: str) -> dict[str, str]:
-    """``{"answers": {id: value}}``, a plain ``{id: value}`` or a filled scan --json."""
-    out: dict[str, str] = {}
-    if not isinstance(data, dict):
-        raise LocalizeError(f"{source}: expected a JSON object", code="ANSWERS")
-    if isinstance(data.get("labs"), list):
-        for lab in data["labs"]:
-            for q in lab.get("questions", []) if isinstance(lab, dict) else []:
-                if not isinstance(q, dict) or "id" not in q:
-                    continue
-                for key in ("answer", "value"):
-                    val = _stringify(q.get(key))
-                    if val is not None:
-                        out[str(q["id"])] = val
-                        break
-        return out
-    table = data.get("answers", data)
-    if not isinstance(table, dict):
-        raise LocalizeError(f"{source}: 'answers' must be an object", code="ANSWERS")
-    for k, v in table.items():
-        if k == "schema":
-            continue
-        val = _stringify(v)
-        if val is not None:
-            out[str(k)] = val
-    return out
-
-
-def _repo_answer_prefixes(sess: Session) -> set[str]:
-    """Question-id prefixes valid somewhere in the repo: every committed
-    manifest segment ``site_key`` and every registered scenario id."""
-    from .scenarios import SCENARIOS
-
-    out = set(SCENARIOS)
-    for path in labfiles.all_labs(sess.root):
-        mpath = manifest.manifest_path_for(path)
-        if not mpath.is_file():
-            continue
-        try:
-            m = manifest.find_for(path)
-        except LocalizeError:
-            continue
-        if m is not None:
-            out.update(ms.site_key for ms in m.segments if ms.site_key)
-    return out
-
-
-def check_unused_answers(
-    sess: Session, seen: set[str], site_keys: Iterable[str] = ()
-) -> bool:
-    """Warn about ``--answers`` JSON ids that matched no question.
-
-    ``seen``: the question ids of the labs processed; ``site_keys``: their
-    segment site keys (for TOML profile ``[segments.KEY]`` tables).  An unused id whose
-    prefix (``<site_key>/`` or ``<scenario>/``) belongs to a processed lab is
-    "not a question of this lab" (typo, stale id, e.g. ``vlan`` of an untagged
-    segment); with ``--all`` every unused id is unknown; on a subset run an id
-    whose prefix is valid elsewhere in the repo belongs to another lab and is
-    ignored (answers files are site-wide).  Under ``--strict`` an unknown id
-    is an error (returns False, exit 1); otherwise a warning.
-    """
-    a = sess.args
-    seen_prefixes = {q.split("/", 1)[0] for q in seen}
-    repo: set[str] | None = None
-    # TOML profile segment keys are site-wide: warn (never fail) only for a
-    # key no processed lab and no committed manifest knows.
-    known = set(site_keys) | seen_prefixes
-    stray = [k for k in sess.ans.segments if k not in known]
-    if stray and known:
-        repo = _repo_answer_prefixes(sess)
-        for key in sorted(k for k in stray if k not in repo):
-            close = difflib.get_close_matches(key, sorted(repo), n=3, cutoff=0.6)
-            hint = f" (did you mean {', '.join(close)}?)" if close else ""
-            sess.ui.warn(
-                f"profile [segments.{key!r}] matches no segment of any lab{hint}"
-            )
-    unused = sorted(set(sess.json_answers) - seen)
-    if not unused:
-        return True
-    bad: list[str] = []
-    for key in unused:
-        prefix, _, rest = key.partition("/")
-        if a.all or (prefix in seen_prefixes and ":" not in rest):
-            bad.append(key)
-            continue
-        if prefix in seen_prefixes:
-            continue  # per-value id (services/dns:X) of another lab
-        if repo is None:
-            repo = _repo_answer_prefixes(sess)
-        if prefix not in repo:
-            bad.append(key)
-    if not bad:
-        return True
-    for key in bad:
-        close = difflib.get_close_matches(key, sorted(seen), n=3, cutoff=0.6)
-        hint = f" (did you mean {', '.join(close)}?)" if close else ""
-        msg = f"answer {key!r} matches no question of the selected labs{hint}"
-        if a.strict:
-            sess.ui.error(f"BAD_ANSWER: {msg}")
-        else:
-            sess.ui.warn(f"{msg}: ignored")
-    if a.strict:
-        sess.code(1)
-        return False
-    return True
-
-
 def load_inputs(sess: Session) -> None:
     a = sess.args
     toml_paths: list[Path] = []
@@ -558,7 +416,7 @@ def load_inputs(sess: Session) -> None:
                 data = json.loads(p.read_text(encoding="utf-8"))
             except (OSError, ValueError) as exc:
                 raise LocalizeError(f"{p}: cannot read answers: {exc}") from exc
-            sess.json_answers.update(parse_json_answers(data, str(p)))
+            sess.json_answers.update(answers.parse_json_answers(data, str(p)))
         else:
             toml_paths.append(p)
     if not a.profile and not a.answers:
@@ -577,6 +435,30 @@ def load_inputs(sess: Session) -> None:
             f"Profile: {names} ({nseg} segment answers, {nmap} value maps)"
             f" · host: {host}"
         )
+
+
+def _check_unused_answers(
+    sess: Session, seen: set[str], site_keys: Iterable[str]
+) -> bool:
+    findings = answers.unused_answer_findings(
+        sess.root,
+        sess.ans,
+        sess.json_answers,
+        seen,
+        site_keys,
+        all_labs=sess.args.all,
+        strict=sess.args.strict,
+    )
+    ok = True
+    for finding in findings:
+        if finding.severity == "error":
+            sess.ui.error(f"{finding.code}: {finding.msg}")
+            ok = False
+        else:
+            sess.ui.warn(finding.msg)
+    if not ok:
+        sess.code(1)
+    return ok
 
 
 def _written_labels(sess: Session, lc: LabCtx) -> tuple[str, ...]:
@@ -694,54 +576,6 @@ def _fact_line(a: Analysis, fid: str) -> str:
     )
 
 
-def question_dict(q: Question, ans: Answers, lab_id: str) -> dict[str, Any]:
-    return {
-        "id": q.id,
-        "group": q.group,
-        "kind": q.kind,
-        "prompt": q.prompt,
-        "current": q.current,
-        "default": q.default,
-        "default_source": q.default_source,
-        "choices": q.choices,
-        "depends_on": list(q.depends_on),
-        "affects": q.affects,
-        "segment": q.segment,
-        "scenario": q.scenario,
-        "notes": list(q.notes),
-        "answered": is_answered(q, ans, lab_id),
-        "answer": None,
-    }
-
-
-def segment_dict(a: Analysis, seg: Segment) -> dict[str, Any]:
-    return {
-        "key": seg.key,
-        "site_key": seg.site_key,
-        "role": seg.role,
-        "status": seg.status,
-        "networks": list(seg.network_ids),
-        "bridge": current_bridge(a, seg),
-        "labels": dict(seg.labels),
-        "carries": list(seg.carries),
-        "schemes": [
-            {
-                "tag": s.tag,
-                "subnet": str(s.subnet) if s.subnet is not None else None,
-                "gateway": str(s.gateway) if s.gateway is not None else None,
-                "scopes": sorted(s.scopes),
-                "members": len(s.members),
-                "outliers": len(s.outliers),
-            }
-            for s in seg.schemes
-        ],
-    }
-
-
-def finding_dict(f: Finding) -> dict[str, Any]:
-    return {"code": f.code, "severity": f.severity, "msg": f.msg, "refs": f.refs}
-
-
 def _emit_json(sess: Session, data: object) -> None:
     out = sess.rt.stdout or sys.stdout
     out.write(json.dumps(data, indent=2, ensure_ascii=False, default=str) + "\n")
@@ -751,14 +585,6 @@ def _emit_json(sess: Session, data: object) -> None:
 # --------------------------------------------------------------------------- #
 # Questions
 # --------------------------------------------------------------------------- #
-
-
-def is_answered(q: Question, ans: Answers, lab_id: str) -> bool:
-    """The profile/answers already decide this question (no prompt needed)."""
-    if q.id.endswith("/enabled") and q.kind == "bool":
-        sid = q.scenario or q.id.split("/", 1)[0]
-        return ans.scenario_enabled(sid, lab_id) is not None
-    return q.default_source.startswith(_ANSWER_SOURCES)
 
 
 def _site_key(q: Question) -> str:
@@ -868,7 +694,7 @@ def ask_questions(
         if q.id in sess.json_answers:
             _store(sess, q, sess.json_answers[q.id], "answers")
             continue
-        answered = is_answered(q, sess.ans, lab_id)
+        answered = answers.is_answered(q, sess.ans, lab_id)
         if answered and ui.mode != "interactive":
             _check_answered(sess, q)
             continue
@@ -1265,273 +1091,6 @@ def _review_groups(sess: Session, plan: Plan) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# State values (for revert and check)
-# --------------------------------------------------------------------------- #
-
-
-def _scheme_values(a: Analysis, seg: Segment) -> dict[str, Any]:
-    sch = canonical_scheme(seg)
-    return {
-        "networks": list(seg.network_ids),
-        "bridge": current_bridge(a, seg) or None,
-        "vlan": sch.tag if sch is not None and isinstance(sch.tag, int) else None,
-        "subnet": str(sch.subnet) if sch is not None and sch.subnet else None,
-        "gateway": str(sch.gateway) if sch is not None and sch.gateway else None,
-        "label": primary_label(seg) if seg.labels else None,
-    }
-
-
-def _service_maps(
-    a: Analysis, ans: Answers, popts: planner.PlanOptions
-) -> dict[str, dict[str, str]]:
-    out: dict[str, dict[str, str]] = {}
-    for q in planner.collect_questions(a, ans, popts):
-        if q.scenario != "services" or q.current is None:
-            continue
-        kind = q.id.split("/", 1)[1].split(":", 1)[0]
-        new = ans.map_value(kind, q.current)
-        if new is not None and new != q.current:
-            out.setdefault(kind, {})[q.current] = new
-    return out
-
-
-def state_extra(
-    lc: LabCtx,
-    ans: Answers,
-    popts: planner.PlanOptions,
-    prev: Mapping[str, Any] | None,
-    plan: Plan | None = None,
-) -> dict[str, Any]:
-    """``state.json`` entry fields: target values, original baseline, value maps."""
-    a = lc.analysis
-    assert a is not None
-    prev = prev or {}
-    vmaps, _ = planner.build_value_maps(a, ans, popts)
-    values: dict[str, Any] = {}
-    current: dict[str, Any] = {}
-    for seg in a.segments:
-        cur = _scheme_values(a, seg)
-        current[seg.key] = cur
-        sa = ans.segment_answer(seg.site_key, a.lab.lab_id, seg.key)
-        tgt = dict(cur)
-        if not sa.skip:
-            for k in ("bridge", "vlan", "subnet", "gateway", "label"):
-                v = getattr(sa, k)
-                if v is not None and not (k == "vlan" and cur["vlan"] is None):
-                    tgt[k] = v if isinstance(v, int | str) else str(v)
-            if sa.label is None and seg.labels:
-                # template-derived rename (label left unanswered)
-                pl = primary_label(seg)
-                pn = next((n for n in seg.network_ids if seg.labels.get(n) == pl), "")
-                tgt["label"] = vmaps.labels.get(pn, tgt["label"])
-        values[seg.key] = tgt
-    maps = _service_maps(a, ans, popts)
-    base_maps: dict[str, dict[str, str]] = {
-        k: dict(v) for k, v in prev.get("baseline_maps", {}).items()
-    }
-    composed: dict[str, dict[str, str]] = {}
-    for kind in set(base_maps) | set(maps):
-        old = base_maps.get(kind, {})
-        new = maps.get(kind, {})
-        res = {o: new.get(c, c) for o, c in old.items()}
-        for o, n in new.items():
-            if o not in old.values():
-                res.setdefault(o, n)
-        res = {o: n for o, n in res.items() if o != n}
-        if res:
-            composed[kind] = res
-    return {
-        "site_keys": {s.key: s.site_key for s in a.segments},
-        "values": values,
-        "baseline": _baseline_of(prev, current),
-        "baseline_maps": composed,
-        "baseline_split": _baseline_split(a, ans, prev),
-        "baseline_text_labels": _baseline_text_labels(vmaps, prev, plan),
-        "plugin_dialects": {
-            **(prev.get("plugin_dialects") or {}),
-            **used_plugin_dialects(a),
-        },
-    }
-
-
-def _baseline_text_labels(
-    vmaps: ValueMaps, prev: Mapping[str, Any], plan: Plan | None
-) -> dict[str, str]:
-    """``{label now written in device text: original label}``, composed over runs.
-
-    ``revert`` (and any later apply) feeds the keys back as
-    ``PlanOptions.written_labels``, so the references follow the label back
-    even when the current label is not distinctive (``MGMTX``)."""
-    old: dict[str, str] = {
-        str(k): str(v)
-        for k, v in (prev.get("baseline_text_labels") or {}).items()
-        if isinstance(v, str)
-    }
-    written: list[str] | None = None
-    if plan is not None:
-        written = [
-            e.text_edit.new
-            for e in planner.enabled_edits(plan)
-            if e.target != "xml_attr" and e.category in ("label", "cosmetic")
-        ]
-    res: dict[str, str] = {}
-    for cur, orig in old.items():
-        res[vmaps.text_labels.get(cur, cur)] = orig
-    for o, n in vmaps.text_labels.items():
-        if o in old:
-            continue
-        if written is not None and not any(n in w for w in written):
-            continue
-        res.setdefault(n, o)
-    return {k: v for k, v in sorted(res.items()) if k != v}
-
-
-def _baseline_of(prev: Mapping[str, Any], current: dict[str, Any]) -> dict[str, Any]:
-    """The recorded original baseline; ``current`` only for a lab not yet
-    localized - a localized lab without one (old state) stays unknown rather
-    than recording localized values as the baseline (review fixes)."""
-    if prev.get("baseline"):
-        return dict(prev["baseline"])
-    return {} if prev.get("localized") else current
-
-
-def saved_plan_state(
-    sess: Session,
-    plan: Plan,
-    opts: apply.ApplyOptions,
-    prev: Mapping[str, Any] | None,
-) -> dict[str, Any] | None:
-    """``state.json`` fields for ``apply --plan`` (a saved plan has no answers):
-    the baseline from the file as it is now, the values from the bytes the plan
-    writes.  None when the lab cannot be analysed (apply reports why)."""
-    lc = load_lab(sess, Path(plan.lab))
-    if lc.analysis is None or lc.lab is None:
-        return None
-    try:
-        changes = apply.build_changes(plan, replace(opts, out_dir=None), lab=lc.lab)
-        after = RawLab.from_bytes(changes.unl.after, Path(plan.lab))
-        aopts = AnalyseOptions(include_outliers=sess.args.include_outliers)
-        post = analyse(after, lc.manifest, aopts)
-    except LocalizeError:
-        return None
-    a = lc.analysis
-    current = {seg.key: _scheme_values(a, seg) for seg in a.segments}
-    return {
-        "site_keys": {s.key: s.site_key for s in post.segments},
-        "values": {seg.key: _scheme_values(post, seg) for seg in post.segments},
-        "baseline": _baseline_of(prev or {}, current),
-        "plugin_dialects": {
-            **((prev or {}).get("plugin_dialects") or {}),
-            **used_plugin_dialects(a),
-        },
-    }
-
-
-def _baseline_split(
-    a: Analysis, ans: Answers, prev: Mapping[str, Any]
-) -> dict[str, dict[str, str]]:
-    """Per segment ``{current subnet: original subnet}`` for split maps, so
-    ``revert`` can undo a split exactly."""
-    out: dict[str, dict[str, str]] = {
-        k: dict(v) for k, v in (prev.get("baseline_split") or {}).items()
-    }
-    for seg in a.segments:
-        sa = ans.segment_answer(seg.site_key, a.lab.lab_id, seg.key)
-        if sa.skip or not sa.split:
-            continue
-        nets = [sch.subnet for sch in seg.schemes if sch.subnet is not None]
-        old = out.get(seg.key, {})
-        res: dict[str, str] = {}
-        for src, dst in sa.split.items():
-            if src == dst or not any(src.overlaps(n) for n in nets):
-                continue
-            res[str(dst)] = old.get(str(src), str(src))
-        if res:
-            out[seg.key] = res
-    return out
-
-
-def localized_from_state(
-    entry: Mapping[str, Any], m: Manifest | None
-) -> tuple[dict[str, Baseline], dict[str, list[str]]]:
-    seg_vals: dict[str, Baseline] = {}
-    for key, v in (entry.get("values") or {}).items():
-        try:
-            seg_vals[key] = Baseline(
-                bridge=v.get("bridge"),
-                label=v.get("label"),
-                vlan=v.get("vlan"),
-                subnet=IPv4Network(v["subnet"]) if v.get("subnet") else None,
-                gateway=IPv4Address(v["gateway"]) if v.get("gateway") else None,
-            )
-        except (ValueError, AttributeError, TypeError):
-            continue
-    params: dict[str, list[str]] = {}
-    maps = entry.get("baseline_maps") or {}
-    if m is not None and maps:
-        flat: dict[str, str] = {}
-        for table in maps.values():
-            flat.update(table)
-        for p in m.params:
-            # The param's own map kind wins: dns 1.1.1.1 and probe 1.1.1.1 may go
-            # to different values.
-            mk = _param_map_kind(p.key, p.kind)
-            table = maps.get(mk, {}) if mk is not None else flat
-            vals = [table.get(v, v) for v in p.baseline]
-            if vals != p.baseline:
-                params[p.key] = [v for v in vals if v != ""]
-    return seg_vals, params
-
-
-def revert_answers(lc: LabCtx, entry: Mapping[str, Any] | None) -> Answers | None:
-    """Answers whose targets are the recorded / manifest baselines."""
-    a = lc.analysis
-    assert a is not None and lc.lab is not None
-    ans = Profile()
-    lab = ans.labs.setdefault(lc.lab.lab_id, LabOverride())
-    known = False
-    base = (entry or {}).get("baseline") or {}
-    for seg in a.segments:
-        rec = next(
-            (
-                v
-                for v in base.values()
-                if set(v.get("networks") or []) & set(seg.network_ids)
-            ),
-            None,
-        )
-        sa = SegmentAnswer()
-        if rec is not None:
-            known = True
-            sa.bridge = rec.get("bridge")
-            sa.vlan = rec.get("vlan")
-            sa.subnet = IPv4Network(rec["subnet"]) if rec.get("subnet") else None
-            sa.gateway = IPv4Address(rec["gateway"]) if rec.get("gateway") else None
-            sa.label = rec.get("label")
-        split = ((entry or {}).get("baseline_split") or {}).get(seg.key)
-        if split:
-            try:
-                sa.split = {IPv4Network(k): IPv4Network(v) for k, v in split.items()}
-                known = True
-            except ValueError:
-                pass
-        ms = lc.manifest.segment(seg.key) if lc.manifest is not None else None
-        if ms is not None:
-            b = ms.baseline
-            for k in ("bridge", "label", "vlan", "subnet", "gateway"):
-                if getattr(b, k) is not None:
-                    setattr(sa, k, getattr(b, k))
-                    known = True
-        lab.segments[seg.key] = sa
-    for kind, table in ((entry or {}).get("baseline_maps") or {}).items():
-        for orig, cur in table.items():
-            if cur:
-                ans.maps.setdefault(kind, {})[cur] = orig
-                known = True
-    return ans if known else None
-
-
-# --------------------------------------------------------------------------- #
 # Apply options and the rescan hook
 # --------------------------------------------------------------------------- #
 
@@ -1556,26 +1115,6 @@ def apply_options(sess: Session, **extra: Any) -> apply.ApplyOptions:
     )
 
 
-def rescan_answers(ans: Answers) -> Answers:
-    """``ans`` as seen by the post-write re-scan.
-
-    ``[map.<kind>]`` entries are keyed by the *old* value. After a swap
-    (``a = b``, ``b = a``) or a chain (``a = b``, ``c = a``) the written lab holds
-    the targets, so re-planning with the same map would rewrite them again and
-    fail ``VALIDATION_RESCAN``. Entries whose key is also a target of the same map
-    are dropped; the others still catch a value the write left behind.
-    """
-    pruned = {
-        kind: {o: n for o, n in table.items() if o not in set(table.values())}
-        for kind, table in ans.maps.items()
-    }
-    if pruned == ans.maps:
-        return ans
-    out = copy.deepcopy(ans)
-    out.maps = {kind: table for kind, table in pruned.items() if table}
-    return out
-
-
 def make_rescan(
     sess: Session, plans: Mapping[str, tuple[LabCtx, Answers, planner.PlanOptions]]
 ) -> apply.RescanHook:
@@ -1584,7 +1123,7 @@ def make_rescan(
     def hook(staged: Path, plan: Plan) -> list[Edit]:
         lc, ans, popts = plans[plan.lab_id]
         lab = RawLab.read(staged)
-        use = rescan_answers(ans)
+        use = answers.rescan_answers(ans)
         if lab.lab_id != plan.lab_id and plan.lab_id in ans.labs:
             use = copy.deepcopy(use)
             use.labs[lab.lab_id] = use.labs[plan.lab_id]
@@ -1664,10 +1203,11 @@ def do_apply(
     state = _load_state(sess)
     extra = {}
     if mark_localized:
-        extra = {
-            p.lab_id: state_extra(lc, ans, popts, state.get(p.lab_id), p)
-            for lc, p, ans, popts in queued
-        }
+        for lc, plan, ans, popts in queued:
+            assert lc.analysis is not None
+            extra[plan.lab_id] = lab_state.state_extra(
+                lc.analysis, ans, popts, state.get(plan.lab_id), plan
+            )
     opts = apply_options(
         sess,
         rescan=make_rescan(sess, ctx),
@@ -1736,11 +1276,11 @@ def cmd_scan(sess: Session) -> None:
                     "pinned": an.pinned,
                     "manifest": lc.manifest is not None,
                     "nothing_to_localize": not lc.clouds,
-                    "segments": [segment_dict(an, s) for s in an.segments],
+                    "segments": [answers.segment_dict(an, s) for s in an.segments],
                     "questions": [
-                        question_dict(q, sess.ans, lc.lab.lab_id) for q in qs
+                        answers.question_dict(q, sess.ans, lc.lab.lab_id) for q in qs
                     ],
-                    "findings": [finding_dict(f) for f in an.findings],
+                    "findings": [answers.finding_dict(f) for f in an.findings],
                 }
             )
             continue
@@ -1838,7 +1378,7 @@ def cmd_run(sess: Session) -> None:
         if ui.mode == "interactive" and not review(sess, lc, plan, can_apply=True):
             continue
         queued.append((lc, plan, sess.ans, popts))
-    if not check_unused_answers(sess, seen_ids, seen_keys):
+    if not _check_unused_answers(sess, seen_ids, seen_keys):
         queued = []  # --strict: an unknown answer id is an error, nothing written
     if a.save_answers is not None:
         profile.save_answers(a.save_answers, sess.ans, include_secrets=a.save_secrets)
@@ -1868,9 +1408,18 @@ def cmd_apply_saved(sess: Session) -> None:
     opts = apply_options(sess)
     if a.out is None:  # in place: record the baseline revert needs
         prev = _load_state(sess).get(plan.lab_id)
-        extra = saved_plan_state(sess, plan, opts, prev)
-        if extra is not None:
-            opts = replace(opts, state_extra={plan.lab_id: extra})
+        lc = load_lab(sess, Path(plan.lab))
+        if lc.analysis is not None:
+            extra = lab_state.saved_plan_state(
+                lc.analysis,
+                lc.manifest,
+                plan,
+                opts,
+                prev,
+                analysis_options=AnalyseOptions(include_outliers=a.include_outliers),
+            )
+            if extra is not None:
+                opts = replace(opts, state_extra={plan.lab_id: extra})
     pf = apply.preflight([plan], opts)
     if pf:
         ui.heading("Preflight:")
@@ -1889,7 +1438,7 @@ def cmd_revert(sess: Session) -> None:
     for lc in _labs_ctx(sess):
         if _nothing(sess, lc):
             continue
-        assert lc.lab is not None
+        assert lc.analysis is not None and lc.lab is not None
         entry = state.get(lc.lab.lab_id)
         if entry and entry.get("localized") and not entry.get("baseline"):
             ui.warn(
@@ -1897,7 +1446,7 @@ def cmd_revert(sess: Session) -> None:
                 "bridges and other values outside the manifest cannot be "
                 "restored - check `git diff` and use `git restore` if needed"
             )
-        ans = revert_answers(lc, entry)
+        ans = lab_state.revert_answers(lc.analysis, lc.manifest, entry)
         if ans is None:
             ui.out(
                 f"{lc.rel}: no baseline known (no state entry, no manifest): skipped"
@@ -1974,7 +1523,9 @@ def cmd_check(sess: Session) -> None:
         an = lc.analysis
         assert an is not None and lc.lab is not None
         entry = state.get(lc.lab.lab_id) or {}
-        findings = check_lab(lc, entry)
+        findings = (
+            lab_state.check_lab(an, lc.manifest, entry, lc.rel) if lc.clouds else []
+        )
         bad = [
             f
             for f in findings
@@ -1983,18 +1534,20 @@ def cmd_check(sess: Session) -> None:
         failed = failed or bool(bad)
         if a.json:
             all_findings.append(
-                {"lab": lc.rel, "findings": [finding_dict(f) for f in findings]}
+                {"lab": lc.rel, "findings": [answers.finding_dict(f) for f in findings]}
             )
             continue
         status = "FAIL" if bad else "ok"
         ui.out(f"{status:<4} {lc.rel}" + ("" if lc.clouds else " (no clouds)"))
         _show_findings(ui, findings, ui.verbosity)
     if a.all or not (a.labs or a.lab):
-        ex = check_example(sess, checked)
+        ex = _check_example(sess, checked)
         if ex is not None:
             failed = failed or ex.severity in BLOCKING or a.strict
             if a.json:
-                all_findings.append({"lab": None, "findings": [finding_dict(ex)]})
+                all_findings.append(
+                    {"lab": None, "findings": [answers.finding_dict(ex)]}
+                )
             else:
                 ui.findings([ex])
     if a.json:
@@ -2003,158 +1556,18 @@ def cmd_check(sess: Session) -> None:
         sess.code(1)
 
 
-def check_lab(lc: LabCtx, entry: Mapping[str, Any]) -> list[Finding]:
-    an = lc.analysis
-    assert an is not None
-    if not lc.clouds:
-        return []
-    localized = bool(entry.get("localized"))
-    seg_vals, params = (
-        localized_from_state(entry, lc.manifest) if localized else ({}, {})
-    )
-    findings = manifest.check(
-        an, lc.manifest, localized=seg_vals, localized_params=params
-    )
-    if not localized:
-        return findings
-    if lc.manifest is not None:
-        if any(f.code == "NOT_AT_BASELINE" for f in findings):
-            plain = manifest.check(an, lc.manifest, leaks=False)
-            if not any(f.code == "NOT_AT_BASELINE" for f in plain):
-                findings.append(_reverted(lc))
-        return findings
-    base = entry.get("baseline") or {}
-    values = entry.get("values") or {}
-    for seg in an.segments:
-        cur = _scheme_values(an, seg)
-        b, v = base.get(seg.key), values.get(seg.key)
-        if not b or not v:
-            continue
-        keys = ("vlan", "subnet", "gateway", "label")
-        if any(b.get(k) != v.get(k) for k in keys) and all(
-            cur.get(k) == b.get(k) for k in keys
-        ):
-            findings.append(_reverted(lc))
-            break
-    return findings
-
-
-def _reverted(lc: LabCtx) -> Finding:
-    return Finding(
-        "REVERTED_BY_EVE",
-        "warn",
-        f"{lc.rel}: state.json says localized but the lab holds baseline values "
-        "(reverted by EVE? the UI saves its own copy): re-run apply",
-    )
-
-
-def check_example(sess: Session, loaded: Sequence[LabCtx] = ()) -> Finding | None:
-    path = sess.root / EXAMPLE_PROFILE
-    if not path.is_file():
+def _check_example(sess: Session, checked: Sequence[LabCtx]) -> Finding | None:
+    if not (sess.root / example.EXAMPLE_PROFILE).is_file():
         return None
-    try:
-        want = example_profile_text(sess, loaded)
-    except LocalizeError as exc:
-        return Finding("EXAMPLE_PROFILE", "error", f"{path}: {exc}")
-    if path.read_text(encoding="utf-8") != want:
-        return Finding(
-            "STALE_EXAMPLE",
-            "error",
-            f"{labfiles.rel_path(sess.root, path)} is stale: run "
-            "'eve-localize profile --example'",
-        )
-    return None
-
-
-def _param_map_kind(key: str, kind: str) -> str | None:
-    for prefix, mk in _PARAM_MAP_KIND.items():
-        if key.startswith(prefix):
-            return mk
-    return "domain" if kind == "domain" else None
-
-
-def _baseline_bridge(
-    a: Analysis, seg: Segment, entry: Mapping[str, Any] | None
-) -> str | None:
-    """The segment's pre-localization bridge: the ``state.json`` baseline when
-    the lab is localized (matched by segment key, else by network ids), else
-    the lab's current bridge (a localized bridge must not
-    leak into the committed example profile)."""
-    base = (entry or {}).get("baseline") or {}
-    if entry and entry.get("localized") and isinstance(base, Mapping):
-        hit = base.get(seg.key)
-        if not isinstance(hit, Mapping):
-            nets = set(seg.network_ids)
-            hit = next(
-                (
-                    v
-                    for v in base.values()
-                    if isinstance(v, Mapping) and nets & set(v.get("networks") or ())
-                ),
-                None,
-            )
-        if isinstance(hit, Mapping) and "bridge" in hit:
-            return hit.get("bridge") or None
-    return current_bridge(a, seg) or None
-
-
-def example_profile_text(sess: Session, loaded: Sequence[LabCtx] = ()) -> str:
-    """``localize/site.example.toml``: author baselines from every manifest.
-
-    ``loaded`` are labs already analysed by the caller (``check --all``);
-    their analysis is reused instead of analysing the lab a second time.
-    """
-    prof = Profile(site="example")
-    state = _load_state(sess)
-    # an analysis made with --include-outliers may differ: analyse again then
-    same_opts = not getattr(sess.args, "include_outliers", False)
-    reuse = {
-        lc.path.resolve(): lc
-        for lc in loaded
-        if same_opts and lc.analysis is not None and lc.manifest is not None
+    # An analysis made with --include-outliers may differ from the default.
+    loaded = {
+        lc.path.resolve(): (lc.manifest, lc.analysis)
+        for lc in checked
+        if not sess.args.include_outliers
+        and lc.manifest is not None
+        and lc.analysis is not None
     }
-    for path in labfiles.all_labs(sess.root):
-        lc = reuse.get(path.resolve())
-        if lc is not None:
-            m, a = lc.manifest, lc.analysis
-            assert m is not None and a is not None
-        else:
-            try:
-                m = manifest.find_for(path)
-            except LocalizeError as exc:
-                raise LocalizeError(
-                    f"{labfiles.rel_path(sess.root, path)}: {exc}"
-                ) from exc
-            if m is None:
-                continue
-            a = analyse(RawLab.read(path), m)
-        entry = state.get(a.lab.lab_id)
-        segs = {s.key: s for s in a.segments}
-        for ms in m.segments:
-            seg = segs.get(ms.key)
-            key = ms.site_key or (seg.site_key if seg is not None else None)
-            if not key or key in prof.segments:
-                continue
-            b = ms.baseline
-            # committed manifest baseline bridge first, then the state.json
-            # baseline, then the lab (never a localized bridge)
-            bridge = getattr(b, "bridge", None)
-            if bridge is None and seg is not None:
-                bridge = _baseline_bridge(a, seg, entry)
-            prof.segments[key] = SegmentAnswer(
-                bridge=bridge,
-                vlan=b.vlan,
-                subnet=b.subnet,
-                gateway=b.gateway,
-                label=b.label,
-            )
-        for p in m.params:
-            mk = _param_map_kind(p.key, p.kind)
-            if mk is None:
-                continue
-            for v in p.baseline:
-                prof.maps.setdefault(mk, {}).setdefault(v, v)
-    return profile.dumps(prof)
+    return example.check_example(sess.root, _load_state(sess), loaded)
 
 
 def cmd_discover(sess: Session) -> None:
@@ -2294,8 +1707,8 @@ def cmd_explain(sess: Session) -> None:
 def cmd_profile(sess: Session) -> None:
     ui, a = sess.ui, sess.args
     if a.example:
-        text = example_profile_text(sess)
-        target = sess.root / EXAMPLE_PROFILE
+        text = example.example_profile_text(sess.root, _load_state(sess))
+        target = sess.root / example.EXAMPLE_PROFILE
         target.parent.mkdir(parents=True, exist_ok=True)
         _write_text(target, text)
         ui.out(f"Wrote {labfiles.rel_path(sess.root, target)}")
