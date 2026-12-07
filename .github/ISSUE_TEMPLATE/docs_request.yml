@@ -1,7 +1,7 @@
 name: Docs request
 description: "Request documentation updates or additions"
 title: "[Docs]: "
-labels: ["type:docs", "status:needs-triage"]
+labels: ["type:docs"]
 body:
   - type: markdown
     attributes:
@@ -16,10 +16,9 @@ body:
       description: "Which part of the documentation needs attention?"
       options:
         - README
-        - API Reference
-        - Tutorial / Getting Started
-        - Reference Guide
-        - Changelog / Migration
+        - localize / analyze guides
+        - Internal design docs (docs/internal)
+        - AGENTS.md / RELEASING.md
         - Other
     validations:
       required: true

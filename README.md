@@ -138,6 +138,9 @@ formatting fixes back to same-repo PR branches. It pushes with a GitHub App toke
 commit run without approval; without them it reports the fixes instead of pushing. It never
 changes files under `.github/`; format those locally.
 
+Lefthook runs `style.sh lint --staged --fix`, `style.sh format --staged`, and `check-labs.py` on
+commit, `style.sh lint` and `make test` on push, and commitlint on the message (see `lefthook.yml`).
+
 ## Releasing
 
 Releases are trunk-only: tags `vX.Y.Z` cut from `main` by a maintainer. Pushing the tag runs
@@ -147,10 +150,3 @@ the `Release` workflow, which publishes a GitHub Release with that version's
 ## License
 
 [MIT](LICENSE)
-
-## Linting & Formatting
-
-Run the lint and format commands in the table under [Development](#development). Lefthook runs
-`style.sh lint --staged --fix`, `style.sh format --staged`, and `check-labs.py` on commit,
-`style.sh lint` and `make test` on push, and commitlint on the message. To bypass once:
-`git commit --no-verify` (commit hooks) or `git push --no-verify` (push hooks).

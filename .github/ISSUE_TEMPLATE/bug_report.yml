@@ -1,7 +1,7 @@
 name: Bug report
 description: "Report a reproducible bug in eve-labs"
 title: "[Bug]: "
-labels: ["type:bug", "status:needs-triage"]
+labels: ["type:bug"]
 body:
   - type: markdown
     attributes:
@@ -12,9 +12,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version
-      description: "Version or commit hash of eve-labs"
-      placeholder: "v1.0.0 or abc1234"
+      label: Commit
+      description: "Commit hash of your eve-labs checkout (git rev-parse --short HEAD)"
+      placeholder: "abc1234"
     validations:
       required: true
 
@@ -22,11 +22,11 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: "Where are you running eve-labs?"
+      description: "Where did it happen?"
       options:
-        - Linux
-        - macOS
-        - Windows
+        - EVE host (web UI or labs tree)
+        - Workstation clone (eve-localize, eve-analyze, make, hooks)
+        - CI
         - Other
     validations:
       required: true
