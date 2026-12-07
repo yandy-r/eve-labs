@@ -12,7 +12,7 @@ bash scripts/install-lefthook.sh  # git hooks
 ```
 
 ```bash
-make test                    # check-labs (XML + unique <lab id>) + Python tests + localize-check
+make test                    # check-labs (XML + unique <lab id>) + Python tests + localize-check + release-check
 ```
 
 ```bash
@@ -52,8 +52,7 @@ make lint                    # ./scripts/style.sh lint; `make format` to auto-fo
 description`. Use `docs(internal): …` for internal plans or research docs.
 - **Issues**: use `.github/ISSUE_TEMPLATE/` forms when present; never open title-only issues.
 - **Pull requests**: follow `.github/pull_request_template.md` when present; link the issue (`Closes #…`).
-- Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the label taxonomy in
-  [`.github/labels.md`](.github/labels.md) when present.
+- Follow the label taxonomy in [`.github/labels.md`](.github/labels.md).
 - **Modularity**: small, cohesive units with minimal coupling; extract shared logic instead of copy-pasting.
 
 ## Branching & releases

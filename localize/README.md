@@ -218,7 +218,7 @@ the `--out` directory only. Always `revert` before contributing a lab change bac
 ```bash
 make localize-check   # eve-localize check --all --strict
 make localize-test    # unit tests (python/tests)
-make test             # check-labs + localize-test + localize-check
+make test             # check-labs + localize-test + localize-check + release-check
 ```
 
 `check` compares every manifest with a fresh discovery: lab id, segment coverage, expected counts,
