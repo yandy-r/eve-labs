@@ -31,7 +31,7 @@ from ipaddress import IPv4Network
 from pathlib import Path
 from unittest import mock
 
-from evelab.localize import cli, dialects, planner, scenarios
+from evelab.localize import cli, dialects, example, planner, scenarios, state
 from evelab.localize.dialects.base import PatternRule
 from evelab.localize.discover import _parse_textobjects, analyse
 from evelab.localize.discover.topology import ConfigIndex
@@ -359,8 +359,8 @@ class TestExampleAfterBridge(TreeCase):
     def test_bridge_localization_keeps_example_current(self) -> None:
         code, out, err = run(self.tree, "profile", "--example")
         self.assertEqual(code, 0, out + err)
-        example = self.tree.root / cli.EXAMPLE_PROFILE
-        want = example.read_text(encoding="utf-8")
+        path = self.tree.root / example.EXAMPLE_PROFILE
+        want = path.read_text(encoding="utf-8")
         prof = self.write(
             "br.toml", 'schema = 1\n[segments."azure.inet"]\nbridge = "pnet4"\n'
         )
@@ -372,22 +372,22 @@ class TestExampleAfterBridge(TreeCase):
         self.assertNotIn("STALE_EXAMPLE", out + err)
         self.assertEqual(code, 0, out + err)
         code, out, err = run(self.tree, "profile", "--example")
-        self.assertEqual(example.read_text(encoding="utf-8"), want)
+        self.assertEqual(path.read_text(encoding="utf-8"), want)
 
     def test_baseline_bridge_comes_from_state(self) -> None:
         a = analyse(*_lab_and_manifest(self.tree.labs[AZURE]))
         seg = a.segments[0]
-        cur = cli._baseline_bridge(a, seg, None)
+        cur = state.baseline_bridge(a, seg, None)
         entry = {"localized": True, "baseline": {seg.key: {"bridge": "pnet9"}}}
-        self.assertEqual(cli._baseline_bridge(a, seg, entry), "pnet9")
+        self.assertEqual(state.baseline_bridge(a, seg, entry), "pnet9")
         by_net = {
             "localized": True,
             "baseline": {
                 "RENAMED": {"networks": list(seg.network_ids), "bridge": "pnet8"}
             },
         }
-        self.assertEqual(cli._baseline_bridge(a, seg, by_net), "pnet8")
-        self.assertEqual(cli._baseline_bridge(a, seg, {"baseline": {}}), cur)
+        self.assertEqual(state.baseline_bridge(a, seg, by_net), "pnet8")
+        self.assertEqual(state.baseline_bridge(a, seg, {"baseline": {}}), cur)
 
 
 def _lab_and_manifest(path: Path):
@@ -484,10 +484,14 @@ class TestPerformance(TreeCase):
     def test_check_all_analyses_each_lab_once(self) -> None:
         code, out, err = run(self.tree, "profile", "--example")
         self.assertEqual(code, 0, out + err)
-        with mock.patch.object(cli, "analyse", wraps=cli.analyse) as spy:
+        with (
+            mock.patch.object(cli, "analyse", wraps=cli.analyse) as scan,
+            mock.patch.object(example, "analyse", wraps=example.analyse) as regenerate,
+        ):
             code, out, err = run(self.tree, "check", "--all")
         self.assertEqual(code, 0, out + err)
-        self.assertEqual(spy.call_count, len(self.tree.labs))
+        self.assertEqual(scan.call_count, len(self.tree.labs))
+        regenerate.assert_not_called()
 
     def test_rule_filter_is_memoised_per_chain_kinds(self) -> None:
         from evelab.localize.dialects.blocks import Block
