@@ -38,4 +38,4 @@ jobs:
           node-version: lts/*
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: ./scripts/style.sh lint --docs --ts
+      - run: ./scripts/style.sh lint --docs

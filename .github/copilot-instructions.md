@@ -6,7 +6,7 @@ the essentials are repeated here in case it cannot follow links.
 ## Commands
 
 ```bash
-pnpm install                 # dev tooling (prettier, markdownlint, biome, commitlint)
+pnpm install                 # dev tooling (prettier, markdownlint, commitlint)
 bash scripts/install-lefthook.sh  # git hooks
 ```
 
