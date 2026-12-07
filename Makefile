@@ -52,10 +52,7 @@ release-check:
 	fi
 
 # eve-localize (scripts/eve-localize -> python/src/evelab/localize; guide: localize/README.md)
-.PHONY: localize localize-check localize-test localize-sync
-
-localize:
-	./scripts/eve-localize
+.PHONY: localize-check localize-test
 
 localize-check:
 	./scripts/eve-localize check --all --strict
@@ -67,21 +64,6 @@ localize-test:
 	cd python && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR \
 	  -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_PREFIX \
 	  python3 -I -B -m unittest discover -s tests -t .
-
-localize-sync:
-	@echo "Upstream sync (run these yourself):"
-	@echo "  1) ./scripts/eve-localize revert --all --yes"
-	@echo "  2) git pull --ff-only"
-	@echo "  3) ./scripts/eve-localize apply --all --answers .localize/site.toml --yes"
-
-# eve-analyze (scripts/eve-analyze -> python/src/evelab/analyze; guide: analyze/README.md)
-.PHONY: analyze analyze-scan
-
-analyze:
-	./scripts/eve-analyze
-
-analyze-scan:
-	./scripts/eve-analyze scan
 
 .PHONY: fix-perms fix-perms-dry-run
 

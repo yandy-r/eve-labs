@@ -125,7 +125,7 @@ git config commit.template .gitmessage
 | Task            | Command                                                                                             |
 | --------------- | --------------------------------------------------------------------------------------------------- |
 | Test            | `make test` — check-labs + `localize-test` + `localize-check`                                       |
-| Check labs only | `make check-labs` (or `pnpm test`) — `.unl` XML + unique `<lab id>`                                 |
+| Check labs only | `make check-labs` — `.unl` XML + unique `<lab id>`                                                  |
 | Localize checks | `make localize-check` (manifests) / `make localize-test` (Python unit tests, including eve-analyze) |
 | Lint            | `make lint` (or `./scripts/style.sh lint`)                                                          |
 | Lint, auto-fix  | `make lint-fix`                                                                                     |

@@ -204,7 +204,7 @@ git pull --ff-only
 ./scripts/eve-localize apply --all --answers .localize/site.toml --yes
 ```
 
-`make localize-sync` prints these steps. Re-applying is idempotent: a second run with the same
+Re-applying is idempotent: a second run with the same
 answers reports `0 edits`. Copy mode (`--out DIR`) avoids the dance entirely because the tracked
 files never change. `DIR` must not be the lab's own folder (`OUT_IS_SOURCE`), copies land at
 `DIR/<file name>` (two labs with the same file name in one run are refused with

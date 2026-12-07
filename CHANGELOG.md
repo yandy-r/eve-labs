@@ -18,3 +18,9 @@ publishes that section as the GitHub Release notes.
   publishes a GitHub Release with that version's notes from this file.
 - `scripts/release-state-update.sh` to change the release state in `RELEASING.md`, and
   `scripts/release-notes.sh` to read and check this changelog.
+
+### Removed
+
+- pnpm scripts that duplicated the `make` lint/format/test targets (`pnpm fix-perms` stays),
+  and the pass-through `make localize`, `localize-sync`, `analyze` and `analyze-scan` targets.
+  Run `./scripts/eve-localize` and `./scripts/eve-analyze` directly.
