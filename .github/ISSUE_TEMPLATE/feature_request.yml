@@ -1,7 +1,7 @@
 name: Feature request
 description: "Propose a new feature for eve-labs"
 title: "[Feature]: "
-labels: ["type:feature", "status:needs-triage"]
+labels: ["type:feature"]
 body:
   - type: markdown
     attributes:
@@ -13,14 +13,13 @@ body:
     id: category
     attributes:
       label: Feature Category
-      description: "What area does this feature relate to? Customize these options for your project."
+      description: "What area does this feature relate to?"
       options:
-        - Core Functionality
-        - Developer Experience
-        - Performance
-        - Documentation
-        - Build / Packaging
-        - CLI / Arguments
+        - Labs
+        - eve-localize
+        - eve-analyze
+        - QEMU / docker images
+        - Tooling / CI
         - Other
     validations:
       required: true

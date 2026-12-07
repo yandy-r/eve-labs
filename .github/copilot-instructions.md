@@ -11,7 +11,7 @@ bash scripts/install-lefthook.sh  # git hooks
 ```
 
 ```bash
-make test                    # check-labs + Python tests + localize-check (`pnpm test` is check-labs only)
+make test                    # check-labs + Python tests + localize-check + release-check
 ```
 
 ```bash

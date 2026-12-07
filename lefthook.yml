@@ -1,7 +1,7 @@
 # lefthook.yml — git hook manager for eve-labs
 #
 # Install with ./scripts/install-lefthook.sh (bootstraps the binary and runs
-# `lefthook install` to wire .git/hooks). See docs/lefthook-usage.md for details.
+# `lefthook install` to wire .git/hooks). README.md (Development) summarizes the hooks.
 #
 # Bypass a hook once:   git commit --no-verify / git push --no-verify
 # Skip in CI:           lefthook checks CI=true automatically; no config needed.
