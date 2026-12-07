@@ -11,17 +11,6 @@
     "prettier": "^3.10.2"
   },
   "scripts": {
-    "lint": "./scripts/style.sh lint",
-    "lint:modified": "./scripts/style.sh lint --modified",
-    "lint:staged": "./scripts/style.sh lint --staged",
-    "lint:unstaged": "./scripts/style.sh lint --unstaged",
-    "lint:fix": "./scripts/style.sh lint --fix",
-    "lint:fix:modified": "./scripts/style.sh lint --fix --modified",
-    "format": "./scripts/style.sh format",
-    "format:modified": "./scripts/style.sh format --modified",
-    "format:staged": "./scripts/style.sh format --staged",
-    "format:unstaged": "./scripts/style.sh format --unstaged",
-    "test": "./scripts/check-labs.py",
     "fix-perms": "./scripts/fix-lab-permissions.sh"
   },
   "commitlint": {

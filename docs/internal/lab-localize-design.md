@@ -1748,7 +1748,7 @@ git pull --ff-only
 ./scripts/eve-localize apply --all --answers .localize/site.toml --yes
 ```
 
-`make localize-sync` prints these steps without running git. CI (`localize-check`) enforces that committed labs are at
+CI (`localize-check`) enforces that committed labs are at
 baseline, so contributors can't accidentally push localized values. Run `revert` before contributing a lab back. A lab
 that a cloner created _with their own site values_ can be "baselined" with
 `discover --write --baseline-from-answers`, which maps their values back to the repo's site_keys when they choose to.
@@ -1961,11 +1961,9 @@ Exit codes:
 ### 13.2 Makefile (outside the ycc managed block)
 
 ```make
-.PHONY: localize localize-check localize-test localize-sync
-localize:        ; ./scripts/eve-localize
+.PHONY: localize-check localize-test
 localize-check:  ; ./scripts/eve-localize check --all
 localize-test:   ; cd python && python3 -I -B -m unittest discover -s tests -t .
-localize-sync:   ; @echo "1) ./scripts/eve-localize revert --all --yes  2) git pull --ff-only  3) ./scripts/eve-localize apply --all --answers .localize/site.toml --yes"
 test: check-labs localize-test localize-check
 ```
 
