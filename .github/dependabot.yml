@@ -8,6 +8,14 @@ updates:
       prefix: ci
     labels:
       - type:ci
+  - package-ecosystem: pip
+    directory: /python
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    labels:
+      - type:build
   - package-ecosystem: npm
     directory: /
     schedule:

@@ -1,0 +1,4 @@
+# Python lint tools for CI and local runs (pip install -r python/requirements-lint.txt).
+# Dependabot (pip ecosystem, /python) keeps these current.
+ruff==0.17.6
+black==26.12.0

@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install --no-cache-dir ruff black
+      - run: pip install --no-cache-dir -r python/requirements-lint.txt
 
       - name: Install shellcheck
         run: ./scripts/install-shellcheck.sh
