@@ -1,6 +1,6 @@
-# eve-localize: final design and implementation plan
+# eve-localize: final design
 
-Status: approved design, ready for implementation · Owner: repo maintainers · Target: Python 3.11+ stdlib only
+Status: v1 implemented (gaps: sections 1.3, 13.1, 15) · Owner: repo maintainers · Target: Python 3.11+ stdlib only
 
 This document combines three candidate designs and the judges' reviews of them into one buildable design.
 The baseline is **Design 2 (discovery-first, plugin-based)**, because the user asked for a tool that adapts when "other
@@ -12,6 +12,9 @@ labs and scenarios" are added. Grafted onto it:
   checked by hash, a journal with undo, a segment/scheme matrix, the bridge roles wizard, and explicit blockers.
 
 Every gap the judges raised is either closed or explicitly scoped out (section 15).
+
+Task ids (T1-T23) in the "Resolutions applied" notes refer to the implementation plan that built v1. The plan was
+removed after it shipped; `git log` on this file has it.
 
 ---
 
@@ -63,7 +66,7 @@ Hand-editing is error-prone. The same digits appear everywhere as lab-internal v
 
 | Not done in v1                                                                                                | What the tool does instead                                                                                                                                                                         |
 | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Structural config changes: untagged→tagged (new subif), tagged→untagged, DHCP→static, inserting routes or NAT | Reports a **blocker** that lists the exact lines to change by hand. A `transforms/` registry exists. One reference transform is planned as task T22 (optional wave).                               |
+| Structural config changes: untagged→tagged (new subif), tagged→untagged, DHCP→static, inserting routes or NAT | Reports a **blocker** that lists the exact lines to change by hand. A `transforms/` extension point is designed (section 13.3) but not built.                                                      |
 | Inventing values for devices with no config (Forti/F5 with `config="0"` and no sidecar)                       | Status `LABEL_ONLY`. Only bridge and label questions are asked.                                                                                                                                    |
 | Regenerating thumbnails                                                                                       | Notice: EVE regenerates them on the next save.                                                                                                                                                     |
 | Mapping image names / docker images / templates between hosts                                                 | `scan --images` lists images missing on this host (EVE host only), for information. Out of scope because these are not network values; the fix is installing images.                               |
@@ -184,7 +187,7 @@ python/
         azure_s2s.py                   # public IPsec peer as object name, PSK, APIPA, ASNs
         secrets.py                     # placeholder replacement of committed secrets
       transforms/
-        __init__.py                    # TRANSFORMS registry (empty in v1; T22 adds ios_dhcp_to_static)
+        __init__.py                    # TRANSFORMS registry (designed, not built)
       planner.py                       # ValueMaps, claims, conflicts, Plan build, explain chains
       apply.py                         # preflight, backup, atomic write, validate, journal, undo, state
       ui.py                            # prompts, tables, matrix, pager, decoded diff, secret redaction
@@ -194,7 +197,8 @@ python/
     common/                          # test_textutil.py test_codec.py test_unl.py test_tomlw.py test_hostenv.py
     localize/
       fixtures/snippets/<dialect>/*.txt + *.facts.json
-      fixtures/minilabs/*.unl        # synthetic edge-case labs
+      fixtures/minilabs/*.unl.fixture  # synthetic edge-case labs; never *.unl (EVE would list them).
+                                     # labfiles.py copies them to a temp dir as <stem>.unl
       golden/<stem>.scan.json        # discovery goldens
       golden/<stem>.answers.toml     # synthetic "site B" answers per lab
       test_stores.py
@@ -442,7 +446,7 @@ import Path`.
   `LocalizeError(message="", *, code=None, refs=())`.
 - Only `Span`, `NameToken` are frozen. Everything else is a plain mutable dataclass exactly as listed (`Fact.segment`,
   `Fact.confidence` etc. are set during attribution).
-- `__pycache__/` is not yet in `.gitignore`; T22 adds it with the other entries.
+- `__pycache__/` is in `.gitignore`.
 
 **Resolutions applied when `unl.py` / `codec.py` were written (T3)** — all additive to section 3.2
 
@@ -1149,8 +1153,8 @@ localized_params=None, leaks=True)`. `m=None` returns `UNPINNED` (warn) when the
   scheme when unpinned) not covered by a fact of that segment or of a param, plus occurrences of param baseline values
   (IPv4, domains) not covered by a param or segment fact; one `LEAK` finding per (segment|params, store, node) with up
   to 5 examples and line numbers. On the real labs a fresh draft checks clean except real `LEAK`s (sdwan c8kv-75 NAT
-  statics / ACL wildcards / route-map next hops and a FortiGate comment naming `10.100.201.31`) which T20 must resolve
-  (rule, protect or accepted warning). VLAN-number and label leaks are not scanned.
+  statics / ACL wildcards / route-map next hops and a FortiGate comment naming `10.100.201.31`) which the real-lab manifests
+  resolve (rule, protect or accepted warning). VLAN-number and label leaks are not scanned.
 
 **Resolutions applied when the real-lab manifests and repo wiring were written (T20, T22)** — additive
 
@@ -2052,7 +2056,7 @@ profile, answers, plan JSON and review pick the kind up automatically (the kind 
 
 #### Add a structural transform (later)
 
-`transforms/<name>.py`, for example `ios_dhcp_to_static` (T22):
+`transforms/<name>.py`, for example `ios_dhcp_to_static`:
 
 - `applies(finding) -> bool`
 - `questions()`
@@ -2215,7 +2219,7 @@ review section.
 | 4   | Bridge names containing external text (`Net-mgmt-203iface_*`, `Net-R14iface_16`)                          | bridges excluded from rename, hints and text propagation                                                                                                      |
 | 5   | Number in name ≠ tag (`EVE-MGMT-203`=tag 2; `mgmt-104`; `mgmt58`; `203-67`)                               | NameExplainer classes; display and suggestion only; ambiguous → ask                                                                                           |
 | 6   | Untagged segments (azure, nexus, lab1, junos mgmt)                                                        | no tag question; tagging request → STRUCTURAL blocker with exact lines                                                                                        |
-| 7   | DHCP uplinks                                                                                              | DHCP status; bridge question plus "target must provide DHCP"; no subnet question; T22 transform later                                                         |
+| 7   | DHCP uplinks                                                                                              | DHCP status; bridge question plus "target must provide DHCP"; no subnet question; a structural transform later (13.3)                                         |
 | 8   | Attached nodes with no config (Forti/F5 in junos/backbone, ccie EI controllers)                           | LABEL_ONLY; bridge and label only; never borrow values from sibling labs                                                                                      |
 | 9   | Values only in a textobject (nexus 21/3)                                                                  | manifest `label_value`; documentation-only prompt; text-node splice                                                                                           |
 | 10  | SVG/CSS numbers in textobjects                                                                            | html text nodes only; unchanged blobs not re-encoded                                                                                                          |
@@ -2284,69 +2288,3 @@ review section.
 | 73  | Windows / non-POSIX                                                                                       | O_EXCL lock fallback; chown/sys probes skipped; paths via pathlib                                                                                             |
 | 74  | Machine-readable prompting                                                                                | `scan --json` question schema + `--answers --non-interactive`                                                                                                 |
 | 75  | Sidecar node-id drift after re-adding nodes                                                               | id+name guard reports a mismatch; `[sidecar_map]` in the manifest re-maps                                                                                     |
-
----
-
-## 16. Implementation tasks (ordered, parallelizable)
-
-Rules for implementors:
-
-- `model.py`, `errors.py` and section 3.2 are the frozen contract. Changing them requires updating this doc in the same
-  PR.
-- Each task owns only its listed files plus its tests.
-- Stdlib only. ruff + black. Python 3.11.
-- Every task ships unit tests under `python/tests/localize/`.
-
-| ID                          | Task                                   | Owns                                                                                                                               | Depends on                           | Notes                                                                                                                                                       |
-| --------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **T1**                      | Contracts                              | `evelocal/__init__.py` (now `evelab/localize/`), `errors.py`, `model.py`, `eve-localize` shim, `python/tests/localize/__init__.py` | —                                    | Exactly as in section 4. Small, done first.                                                                                                                 |
-| **T2**                      | Text utilities                         | `textutil.py`, `test_textutil.py`                                                                                                  | T1                                   | IPv4/IPv6, masks, VlanList, token/domain regexes, HTML text regions                                                                                         |
-| **T3**                      | RawLab + codec                         | `unl.py`, `codec.py`, `test_unl.py`, `test_codec.py`, `fixtures/minilabs/*`                                                        | T1                                   | span index, ET cross-check, splice, round-trip on all real labs                                                                                             |
-| **T4**                      | TOML + manifest + profile              | `tomlw.py`, `manifest.py` (load/validate/schema), `profile.py`, tests                                                              | T1                                   | `generate()`/`check()` bodies are completed in T15                                                                                                          |
-| **T5**                      | Dialect framework                      | `dialects/__init__.py`, `dialects/base.py`, `dialects/blocks.py`, `test_dialect_contract.py`                                       | T1, T2                               | RuleDialect, PatternRule, TOML pack loader, `--plugins` loader, contract test harness                                                                       |
-| **T6**                      | UI                                     | `ui.py`, tests                                                                                                                     | T1                                   | prompts, tables, pager, decoded diff, redaction                                                                                                             |
-| **T7**                      | Host env                               | `hostenv.py`, tests (fake /proc, /sys)                                                                                             | T1                                   | bridges, running nodes, tmp leftovers, images, lock helpers                                                                                                 |
-| **T8**                      | Stores                                 | `stores.py`, `test_stores.py`                                                                                                      | T3, T5 (pick)                        | embedded + sidecar, id+name guard, mirrors, newline style                                                                                                   |
-| **T9**                      | Cisco dialects                         | `dialects/ios.py`, `iosxe.py`, `nxos.py`, `fixtures/snippets/{ios,iosxe,nxos}`                                                     | T5                                   | incl. IOL L2, implicit vlan_db, orphan blocks                                                                                                               |
-| **T10**                     | ASA / Forti / F5 dialects              | `dialects/asa.py`, `fortios.py`, `f5tmsh.py`, fixtures                                                                             | T5                                   | Forti parent resolution, stanza deletion support flag                                                                                                       |
-| **T11**                     | Junos / linux / vpcs / html / generic  | `dialects/junos.py`, `linuxsh.py`, `vpcs.py`, `eve_html.py`, `generic.py`, fixtures                                                | T5                                   | brace parser override for Junos                                                                                                                             |
-| **T12**                     | Apply engine                           | `apply.py`, `test_apply.py`                                                                                                        | T3, T7                               | preflight, backup, atomic write, owner/mode, validate (spans, counts, check-labs via importlib), journal, state, undo. Re-scan hook injected as a callable. |
-| **T13**                     | Topology + L2 trace                    | `discover/topology.py`, `discover/l2trace.py`, `test_l2trace.py`                                                                   | T8, T9 (minilab tests use IOS/NX-OS) | per-scope BFS, VLAN-domain rule, orphan attribution                                                                                                         |
-| **T14**                     | Segments + names + inventory + analyse | `discover/segments.py`, `names.py`, `inventory.py`, `discover/__init__.py`, `test_segments.py`                                     | T13, T4 (manifest pins)              | merge rules, schemes, outliers, status, correlation, protected inventory                                                                                    |
-| **T15**                     | Manifest generation/check              | `manifest.py` (`generate`, `check`), `test_manifest_check.py`                                                                      | T14, T4                              | expect counts, leak scan, baseline check, unpinned status                                                                                                   |
-| **T16**                     | Core scenarios                         | `scenarios/__init__.py`, `base.py`, `bridge.py`, `segment_l2.py`, `segment_l3.py`, `labels.py`                                     | T14, T2                              | questions + plan fragments; PARAM_KINDS registry                                                                                                            |
-| **T17**                     | Extra scenarios                        | `scenarios/services.py`, `site_routes.py`, `bgp_upstream.py`, `azure_s2s.py`, `secrets.py`                                         | T14 (can stub-test with T16's base)  |                                                                                                                                                             |
-| **T18**                     | Planner                                | `planner.py`, `test_planner.py`                                                                                                    | T16 (base only), T2                  | ValueMaps, claims, single pass, conflicts/blockers, explain, plan JSON                                                                                      |
-| **T19**                     | CLI                                    | `cli.py`, `test_cli.py`                                                                                                            | T6, T12, T15, T16, T17, T18          | commands, picker, `--all` carry-forward, `--json` question schema, `--out`, exit codes                                                                      |
-| **T20**                     | Real-lab manifests + example profile   | `labs/**/*.localize.toml` (7 files), `localize/site.example.toml`, `localize/README.md`                                            | T15, T19                             | generated with `discover --write`, then author decisions applied per section 8.3                                                                            |
-| **T21**                     | Goldens + round-trip                   | `golden/*.scan.json`, `golden/*.answers.toml`, `test_labs_golden.py`, `test_roundtrip.py`                                          | T19, T20                             | the acceptance suite (section 14, items 7-8)                                                                                                                |
-| **T22**                     | Repo wiring                            | `Makefile` (non-managed section), `.gitignore`, README/AGENTS mention                                                              | T19                                  | `make test` includes localize-test + localize-check                                                                                                         |
-| **T23** _(optional, later)_ | First structural transform             | `transforms/__init__.py`, `transforms/ios_dhcp_to_static.py`                                                                       | T18                                  | proves the extension point (nexus ISP-CE, lab1 R27)                                                                                                         |
-
-### Parallel waves
-
-| Wave | Tasks                                                                                                    |
-| ---- | -------------------------------------------------------------------------------------------------------- |
-| 0    | T1                                                                                                       |
-| 1    | T2, T3, T4, T6, T7 (parallel); T5 starts when T2 lands                                                   |
-| 2    | T8, T9, T10, T11, T12 (parallel)                                                                         |
-| 3    | T13, then T14                                                                                            |
-| 4    | T15, T16, T17, T18 (parallel; T18 needs only `scenarios/base.py` from T16, so T16 lands that file first) |
-| 5    | T19                                                                                                      |
-| 6    | T20, then T21; T22 alongside                                                                             |
-| 7    | T23 (optional)                                                                                           |
-
-**Shared fixtures**: `fixtures/minilabs/` (from T3) is used by T8, T12, T13 and T14. Minilabs are stored as
-`<stem>.unl.fixture` (never `*.unl`, because this repo is EVE's live labs tree and the web UI would list them); tests
-load
-them through `tests/localize/labfiles.py` (`minilab_path()` / `minilab()`), which copies them and their `*_cfgs`
-sidecars into
-a temp dir as `<stem>.unl`. Each dialect task owns its
-`fixtures/snippets/<dialect>/` directory. Golden files are written only by T21.
-
-**Definition of done (whole feature)**:
-
-- `make test` passes: check-labs, unit tests, `localize-check --strict` over all labs.
-- The golden round-trip yields byte-identical files for all 7 labs with clouds.
-- The two no-cloud labs produce zero diff.
-- `make lint` is clean.
