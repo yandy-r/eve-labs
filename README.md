@@ -117,7 +117,7 @@ Tooling runs on a workstation clone, not on the EVE host. Requires Node (LTS) wi
 Python 3.11+, and `make`.
 
 ```bash
-pnpm install                       # pinned prettier, markdownlint, biome, commitlint
+pnpm install                       # pinned prettier, markdownlint, commitlint
 bash scripts/install-lefthook.sh   # wire pre-commit / pre-push / commit-msg hooks
 git config commit.template .gitmessage
 ```

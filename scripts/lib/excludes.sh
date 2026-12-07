@@ -17,50 +17,29 @@ readonly STYLE_EXCLUDES_LOADED=1
 # every STYLE_EXCLUDES entry matches ROOT-RELATIVE — a path is excluded when it
 # equals the entry OR begins with "<entry>/". Entries that are ALSO listed in
 # STYLE_EXCLUDES_ANY_DEPTH additionally match at any depth (so nested vendored
-# copies like packages/x/node_modules/... are pruned too). Keep entries in the
+# copies like python/.venv/... are pruned too). Keep entries in the
 # form they appear in the worktree (no leading or trailing slash).
 STYLE_EXCLUDES=(
-    # Language package / build output
     node_modules
-    target
-    build
-    dist
-    out
-    coverage
-    vendor
 
     # Python environments & cache
     .venv
     venv
-    env
     __pycache__
     .mypy_cache
     .pytest_cache
     .ruff_cache
 
-    # JS meta-framework caches
-    .next
-    .nuxt
-    .cache
-
-    # Infrastructure tooling
-    .terraform
-
-    # Generated plugin bundles (this repo's source-of-truth pattern; harmless
-    # as defaults because these names are specific to ycc).
-    .cursor-plugin
-    .codex-plugin
-    .opencode-plugin
+    # eve-localize / eve-analyze per-host state
+    .localize
 )
 
 # Subset of STYLE_EXCLUDES whose names must NEVER hold first-class source and are
 # therefore pruned at ANY depth (not just repo root). Generic words that can
-# legitimately name a nested source directory (env, build, out, dist, coverage,
-# target, ...) are deliberately NOT here — they stay root-relative so tracked
-# nested source is never silently dropped from detection or linting.
+# legitimately name a nested source directory are deliberately NOT here — they
+# stay root-relative so tracked nested source is never silently dropped.
 STYLE_EXCLUDES_ANY_DEPTH=(
     node_modules
-    vendor
     .venv
     venv
     __pycache__

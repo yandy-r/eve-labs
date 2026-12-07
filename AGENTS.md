@@ -7,7 +7,7 @@ This is the canonical, tool-neutral repository policy.
 ## Commands
 
 ```bash
-pnpm install                 # dev tooling (prettier, markdownlint, biome, commitlint)
+pnpm install                 # dev tooling (prettier, markdownlint, commitlint)
 bash scripts/install-lefthook.sh  # git hooks
 ```
 

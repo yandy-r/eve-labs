@@ -17,7 +17,7 @@ source "$SCRIPT_DIR/lib/modified-files.sh"
 # shellcheck source=lib/shellcheck-resolve.sh
 source "$SCRIPT_DIR/lib/shellcheck-resolve.sh"
 
-# Every track (TS/JS, docs, Python, shell) runs from the project root.
+# Every track (docs, Python, shell) runs from the project root.
 PROJECT_ROOT="$(detect_project_root)"
 readonly PROJECT_ROOT
 
@@ -83,7 +83,6 @@ run_node_tool() {
   (cd "$PROJECT_ROOT" && "$tool_bin" "$@")
 }
 
-run_biome() { run_node_tool biome "@biomejs/biome" "$@"; }
 run_prettier() { run_node_tool prettier prettier "$@"; }
 run_markdownlint() { run_node_tool markdownlint markdownlint-cli "$@"; }
 
@@ -147,7 +146,7 @@ detect_docs_project() {
   done
 
   dir_has_source_suffix "$PROJECT_ROOT" ".md" ".mdx" ".yaml" ".yml" ||
-    (docs_track_uses_json_files && dir_has_source_suffix "$PROJECT_ROOT" ".json" ".jsonc")
+    dir_has_source_suffix "$PROJECT_ROOT" ".json" ".jsonc"
 }
 
 detect_python_project() {
@@ -157,73 +156,18 @@ detect_python_project() {
     dir_has_source_suffix "$PROJECT_ROOT" ".py" ".pyi"
 }
 
-detect_ts_project() {
-  compgen -G "$PROJECT_ROOT/tsconfig*.json" >/dev/null ||
-    [[ -f "$PROJECT_ROOT/biome.json" ]] ||
-    [[ -f "$PROJECT_ROOT/biome.jsonc" ]] ||
-    dir_has_source_suffix "$PROJECT_ROOT" ".ts" ".tsx" ".mts" ".cts" ".js" ".jsx" ".mjs" ".cjs"
-}
-
-docs_track_uses_json_files() {
-  ! detect_ts_project
-}
-
-docs_track_label() {
-  if docs_track_uses_json_files; then
-    printf 'Docs/JSON/YAML\n'
-  else
-    printf 'Docs\n'
-  fi
-}
-
 docs_owned_suffixes() {
-  printf '%s\n' ".md" ".mdx" ".yaml" ".yml"
-  if docs_track_uses_json_files; then
-    printf '%s\n' ".json" ".jsonc"
-  fi
-}
-
-ts_owned_suffixes() {
-  printf '%s\n' ".ts" ".tsx" ".js" ".jsx" ".mjs" ".cjs" ".mts" ".cts" ".css" ".json" ".jsonc"
+  printf '%s\n' ".md" ".mdx" ".yaml" ".yml" ".json" ".jsonc"
 }
 
 # Each track takes MODE (check = lint, fix = lint --fix, format) and GIT_SCOPE
 # (empty = every repo file).
 
-run_ts_track() {
-  local mode="$1"
-  local git_scope="$2"
-  local exit_code=0
-
-  if [[ ! -f "$PROJECT_ROOT/package.json" ]]; then
-    print_skip "TypeScript/JavaScript" "no package.json found in ${PROJECT_ROOT}"
-    return 0
-  fi
-
-  local -a suffixes=() files=()
-  mapfile -t suffixes < <(ts_owned_suffixes)
-  collect_files files "$git_scope" "TypeScript/JavaScript" "frontend source or JSON files" \
-    "${suffixes[@]}" || return 0
-
-  echo "=== TypeScript/JavaScript: biome ==="
-  case "$mode" in
-    check) run_biome ci "${files[@]}" || exit_code=1 ;;
-    fix) run_biome check --fix "${files[@]}" || exit_code=1 ;;
-    format)
-      run_biome format --write "${files[@]}" || exit_code=1
-      run_biome check --fix "${files[@]}" || exit_code=1
-      ;;
-  esac
-
-  return "$exit_code"
-}
-
 run_docs_track() {
   local mode="$1"
   local git_scope="$2"
   local exit_code=0
-  local label
-  label="$(docs_track_label)"
+  local label="Docs/JSON/YAML"
 
   if ! detect_docs_project; then
     print_skip "$label" "no docs-owned files or docs config found in ${PROJECT_ROOT}"
@@ -360,7 +304,7 @@ EOF
 
 lint_usage() {
   cat <<'EOF'
-Usage: style.sh lint [--fix] [--modified|--staged|--unstaged] [--ts] [--docs] [--python] [--shell] [--all]
+Usage: style.sh lint [--fix] [--modified|--staged|--unstaged] [--docs] [--python] [--shell] [--all]
 
 Environment overrides:
   PROJECT_ROOT       Explicit project root. Defaults to the git root for $PWD.
@@ -370,8 +314,7 @@ Options:
   --modified  Limit file-based linting to all modified files (staged + unstaged + untracked)
   --staged    Limit file-based linting to files staged in the git index
   --unstaged  Limit file-based linting to unstaged working-tree changes + untracked files
-  --ts        TypeScript / JavaScript / JSON only (biome)
-  --docs      Docs only (Markdown/YAML; JSON/JSONC when no TS/JS track is detected)
+  --docs      Docs only (Markdown, YAML, JSON)
   --python    Python only (ruff + black --check)
   --shell     Shell scripts only (shellcheck)
   --all       All supported lint checks (default)
@@ -382,7 +325,7 @@ EOF
 
 format_usage() {
   cat <<'EOF'
-Usage: style.sh format [--modified|--staged|--unstaged] [--ts] [--docs] [--python] [--all]
+Usage: style.sh format [--modified|--staged|--unstaged] [--docs] [--python] [--all]
 
 Environment overrides:
   PROJECT_ROOT       Explicit project root. Defaults to the git root for $PWD.
@@ -391,8 +334,7 @@ Options:
   --modified  Limit file-based formatting to all modified files (staged + unstaged + untracked)
   --staged    Limit file-based formatting to files staged in the git index
   --unstaged  Limit file-based formatting to unstaged working-tree changes + untracked files
-  --ts        TypeScript / JavaScript / JSON only (biome)
-  --docs      Docs only (Markdown/YAML; JSON/JSONC when no TS/JS track is detected)
+  --docs      Docs only (Markdown, YAML, JSON)
   --python    Python only (black)
   --all       All supported formatters (default)
 
@@ -424,7 +366,6 @@ run_style_command() {
     mode=format
   fi
   local git_scope=""
-  local run_ts=0
   local run_docs=0
   local run_python=0
   local run_shell=0
@@ -435,10 +376,9 @@ run_style_command() {
       --modified) _set_git_scope_or_die git_scope all "$usage_fn" ;;
       --staged) _set_git_scope_or_die git_scope staged "$usage_fn" ;;
       --unstaged) _set_git_scope_or_die git_scope unstaged "$usage_fn" ;;
-      --ts) run_ts=1 ;;
       --docs) run_docs=1 ;;
       --python) run_python=1 ;;
-      --all) run_ts=1; run_docs=1; run_python=1; run_shell=1 ;;
+      --all) run_docs=1; run_python=1; run_shell=1 ;;
       --fix | --shell)
         if [[ "$command" != lint ]]; then
           echo "Unknown arg for ${command}: $1" >&2
@@ -457,8 +397,7 @@ run_style_command() {
   if [[ "$command" == format ]]; then
     run_shell=0
   fi
-  if (( !run_ts && !run_docs && !run_python && !run_shell )); then
-    run_ts=1
+  if (( !run_docs && !run_python && !run_shell )); then
     run_docs=1
     run_python=1
     if [[ "$command" == lint ]]; then
@@ -466,9 +405,6 @@ run_style_command() {
     fi
   fi
 
-  if (( run_ts )); then
-    run_ts_track "$mode" "$git_scope" || exit_code=1
-  fi
   if (( run_docs )); then
     run_docs_track "$mode" "$git_scope" || exit_code=1
   fi

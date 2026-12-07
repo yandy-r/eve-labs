@@ -24,3 +24,5 @@ publishes that section as the GitHub Release notes.
 - pnpm scripts that duplicated the `make` lint/format/test targets (`pnpm fix-perms` stays),
   and the pass-through `make localize`, `localize-sync`, `analyze` and `analyze-scan` targets.
   Run `./scripts/eve-localize` and `./scripts/eve-analyze` directly.
+- Biome and the `style.sh --ts` track (the repo has no JS/TS); prettier now formats the JSON
+  files. Exclude lists trimmed to paths this repo has.
