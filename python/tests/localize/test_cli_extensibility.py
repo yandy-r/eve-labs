@@ -2,11 +2,8 @@
 
 * #25 review menu: edit ids listed (``i``), ``x`` takes a unique id prefix,
   xml attribute diffs name the network and attribute;
-* #27 plugin dialects a localized lab used are recorded in ``state.json``;
-  revert/check refuse (UNKNOWN_DIALECT) without them; ``$EVE_LOCALIZE_PLUGINS``;
 * #28 real-lab lists are derived from the tree;
 * #29 built-in dialect/scenario modules are auto-discovered;
-* #31 two pack files declaring the same dialect raise DIALECT_DUPLICATE;
 * #32 duplicate scenario ids raise SCENARIO_DUPLICATE (``override=True`` opts in);
 * #35 a localized bridge never makes the example profile stale;
 * #36 unknown ``--answers`` ids warn (error under ``--strict``);
@@ -25,7 +22,6 @@ import json
 import os
 import shutil
 import tempfile
-import textwrap
 import unittest
 from ipaddress import IPv4Network
 from pathlib import Path
@@ -40,7 +36,7 @@ from evelab.localize.model import ConfigText, Store
 from evelab.localize.profile import Profile, SegmentAnswer
 from evelab.localize.ui import UI
 
-from .goldlib import Tree, answers_path, real_stems
+from .goldlib import Tree, real_stems
 from .labfiles import (
     cloud_lab_stems,
     minilab,
@@ -157,71 +153,6 @@ class TestReviewMenu(TreeCase):
 
 
 # --------------------------------------------------------------------------- #
-# #27 plugin persistence
-# --------------------------------------------------------------------------- #
-
-PLUGIN = textwrap.dedent("""\
-    from evelab.localize.dialects import register
-    from evelab.localize.dialects.linuxsh import LinuxSh
-
-
-    @register
-    class PlugLinux(LinuxSh):
-        name = "plug_linux"
-        priority = 10_000
-    """)
-
-
-class TestPluginPersistence(TreeCase):
-    def setUp(self) -> None:
-        super().setUp()
-        self.plug = self.tree.tmp / "plug"
-        self.plug.mkdir()
-        (self.plug / "pluglinux.py").write_text(PLUGIN, encoding="utf-8")
-        self.addCleanup(self._unregister)
-
-    @staticmethod
-    def _unregister() -> None:
-        dialects.REGISTRY.pop("plug_linux", None)
-        dialects.PLUGIN_SOURCES.pop("plug_linux", None)
-
-    def state(self) -> dict:
-        path = self.tree.root / ".localize" / "state.json"
-        return json.loads(path.read_text()) if path.is_file() else {}
-
-    def test_revert_and_check_refuse_without_the_plugin(self) -> None:
-        lab = self.tree.labs[AZURE]
-        before = lab.read_bytes()
-        ans = str(answers_path(AZURE))
-        code, out, err = run(
-            self.tree, "apply", "--lab", AZURE, "--profile", ans, "--yes",
-            "--plugins", str(self.plug),
-        )  # fmt: skip
-        self.assertEqual(code, 0, out + err)
-        entry = next(iter(self.state().values()))
-        self.assertIn("plug_linux", entry["plugin_dialects"])
-        localized = lab.read_bytes()
-        self.assertNotEqual(before, localized)
-
-        self._unregister()
-        for argv in (("revert", "--lab", AZURE, "--yes"), ("check", "--lab", AZURE)):
-            with self.subTest(cmd=argv[0]):
-                code, out, err = run(self.tree, *argv)
-                self.assertNotEqual(code, 0, out + err)
-                self.assertIn("UNKNOWN_DIALECT", err)
-                self.assertIn(f"--plugins {self.plug}", err)
-                self.assertEqual(lab.read_bytes(), localized)
-                self.assertTrue(self.state())
-
-        # the env var is a persistent plugin path
-        env = {cli.PLUGINS_ENV: str(self.plug)}
-        code, out, err = run(self.tree, "revert", "--lab", AZURE, "--yes", env=env)
-        self.assertEqual(code, 0, out + err)
-        self.assertEqual(lab.read_bytes(), before)
-        self.assertFalse(self.state())
-
-
-# --------------------------------------------------------------------------- #
 # #28 / #29 / #30 discovery of labs and modules
 # --------------------------------------------------------------------------- #
 
@@ -276,37 +207,11 @@ class TestModuleDiscovery(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# #31 / #32 duplicate registrations
+# #32 duplicate registrations
 # --------------------------------------------------------------------------- #
-
-PACK = 'dialect = "dup_pack"\ntemplates = ["{t}*"]\n'
 
 
 class TestDuplicates(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="evelab-localize-dup-"))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        patch = mock.patch.dict(dialects.REGISTRY)
-        patch.start()
-        self.addCleanup(patch.stop)
-        sp = mock.patch.dict(dialects.PLUGIN_SOURCES)
-        sp.start()
-        self.addCleanup(sp.stop)
-
-    def test_two_pack_files_with_one_name_conflict(self) -> None:
-        a, b = self.tmp / "a", self.tmp / "b"
-        a.mkdir()
-        b.mkdir()
-        (a / "x.toml").write_text(PACK.format(t="aaa"), encoding="utf-8")
-        (b / "y.toml").write_text(PACK.format(t="bbb"), encoding="utf-8")
-        dialects.load_packs([a])
-        dialects.load_packs([a])  # same file again: replaced quietly
-        self.assertEqual(dialects.PLUGIN_SOURCES["dup_pack"], str(a / "x.toml"))
-        with self.assertRaises(LocalizeError) as ctx:
-            dialects.load_packs([b])
-        self.assertEqual(ctx.exception.code, "DIALECT_DUPLICATE")
-        self.assertEqual(dialects.REGISTRY["dup_pack"].templates, ("aaa*",))
-
     def test_scenario_duplicate_and_override(self) -> None:
         with mock.patch.dict(scenarios.SCENARIOS):
 
@@ -325,29 +230,6 @@ class TestDuplicates(unittest.TestCase):
             self.assertEqual(ctx.exception.code, "SCENARIO_DUPLICATE")
             scenarios.register_scenario(Second, override=True)
             self.assertIsInstance(scenarios.SCENARIOS["dup_sc"], Second)
-
-
-class TestPluginScenarioClash(TreeCase):
-    def test_plugin_scenario_with_a_builtin_id_is_an_error(self) -> None:
-        plug = self.tree.tmp / "plug"
-        plug.mkdir()
-        (plug / "ov.py").write_text(
-            textwrap.dedent("""\
-                from evelab.localize.scenarios import register_scenario
-
-                @register_scenario
-                class Ov:
-                    id = "services"
-                    order = 50
-                """),
-            encoding="utf-8",
-        )
-        services = scenarios.SCENARIOS["services"]
-        self.addCleanup(scenarios.SCENARIOS.__setitem__, "services", services)
-        code, _out, err = run(self.tree, "scan", "--lab", AZURE, "--plugins", str(plug))
-        self.assertNotEqual(code, 0)
-        self.assertIn("SCENARIO_DUPLICATE", err)
-        self.assertIs(scenarios.SCENARIOS["services"], services)
 
 
 # --------------------------------------------------------------------------- #

@@ -26,3 +26,5 @@ publishes that section as the GitHub Release notes.
   Run `./scripts/eve-localize` and `./scripts/eve-analyze` directly.
 - Biome and the `style.sh --ts` track (the repo has no JS/TS); prettier now formats the JSON
   files. Exclude lists trimmed to paths this repo has.
+- eve-localize plugin API: the `--plugins` option, `$EVE_LOCALIZE_PLUGINS`, TOML dialect packs
+  and the `plugin_dialects` record in `state.json`. New vendor dialects are in-tree modules.

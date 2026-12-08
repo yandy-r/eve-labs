@@ -292,18 +292,6 @@ class ScanTests(TreeCase):
         self.assertIn("nothing written", out)
         self.assertEqual(before, self.t.snapshot())
 
-    def test_plugins_dir(self) -> None:
-        plug = self.t.tmp / "plugins"
-        plug.mkdir()
-        (plug / "noop.py").write_text("X = 1\n", encoding="utf-8")
-        code, _, err = self.t.run("scan", "--lab", AZURE, "--plugins", str(plug))
-        self.assertEqual(code, 0, err)
-        code, _, err = self.t.run(
-            "scan", "--lab", AZURE, "--plugins", str(self.t.tmp / "missing")
-        )
-        self.assertEqual(code, 1)
-        self.assertIn("PLUGIN_DIR", err)
-
     def test_picker_needs_tty(self) -> None:
         code, _, err = self.t.run("plan")
         self.assertEqual(code, 3)

@@ -2,6 +2,10 @@
 
 Status: v1 implemented (gaps: sections 1.3, 13.1, 15) · Owner: repo maintainers · Target: Python 3.11+ stdlib only
 
+> **2026-12-08 (YAN-3306):** the plugin API was removed. `--plugins`, `$EVE_LOCALIZE_PLUGINS`, TOML packs
+> (`load_packs`, `build_rule_dialect`), `PLUGIN_SOURCES` and the `plugin_dialects` record in `state.json` are gone.
+> New dialects and scenarios are in-tree modules only. Sections below that describe packs and plugins are history.
+
 This document combines three candidate designs and the judges' reviews of them into one buildable design.
 The baseline is **Design 2 (discovery-first, plugin-based)**, because the user asked for a tool that adapts when "other
 labs and scenarios" are added. Grafted onto it:
