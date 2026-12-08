@@ -22,18 +22,6 @@ from .scenarios.base import ValueMaps, canonical_scheme, current_bridge, primary
 _PARAM_MAP_KIND = {"dns": "dns", "ntp": "ntp", "domain": "domain", "sla": "probe"}
 
 
-def _used_plugin_dialects(a: Analysis) -> dict[str, str]:
-    """``{dialect: plugin source file}`` for the plugin dialects ``a`` parsed
-    texts with (recorded in ``state.json`` by apply)."""
-    from . import dialects
-
-    return {
-        ct.dialect: dialects.PLUGIN_SOURCES[ct.dialect]
-        for ct in a.texts
-        if ct.dialect in dialects.PLUGIN_SOURCES
-    }
-
-
 def _scheme_values(a: Analysis, seg: Segment) -> dict[str, Any]:
     sch = canonical_scheme(seg)
     return {
@@ -110,10 +98,6 @@ def state_extra(
         "baseline_maps": composed,
         "baseline_split": _baseline_split(a, ans, prev),
         "baseline_text_labels": _baseline_text_labels(vmaps, prev, plan),
-        "plugin_dialects": {
-            **(prev.get("plugin_dialects") or {}),
-            **_used_plugin_dialects(a),
-        },
     }
 
 
@@ -181,10 +165,6 @@ def saved_plan_state(
         "site_keys": {s.key: s.site_key for s in post.segments},
         "values": {seg.key: _scheme_values(post, seg) for seg in post.segments},
         "baseline": _baseline_of(prev or {}, current),
-        "plugin_dialects": {
-            **((prev or {}).get("plugin_dialects") or {}),
-            **_used_plugin_dialects(a),
-        },
     }
 
 

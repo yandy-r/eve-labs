@@ -298,37 +298,13 @@ label question uses), otherwise the example profile would rename a network.
 
 ## Adding a vendor dialect
 
-The usual case is data only. Either a TOML pack (no Python), dropped into
-`python/src/evelab/localize/dialects/packs/<name>.toml`:
-
-```toml
-dialect = "eos"
-templates = ["veos*", "ceos*"]
-sniff = ['^! device: .* EOS']
-block_style = "indent"
-mask_form = "prefix"
-
-[iface_aliases]
-Et = "Ethernet"
-
-[[rule]]
-id = "eos.ip"
-pattern = '^\s+ip address (?P<v>IPV4)(?P<mask>/\d+)$'
-kind = "ip_host"
-block = "interface"
-```
-
-or a `RuleDialect` subclass in `python/src/evelab/localize/dialects/<name>.py` decorated with `@register`.
-Every non-private module in `dialects/` is imported automatically (only the helpers listed in
-`HELPER_MODULES` are not), so no registry edit is needed. Override `parse()` / `render()` only for
-unusual syntax, as `junos.py` does for braces.
-
-Out-of-tree packs and Python files load with `--plugins DIR` (repeatable) or, persistently, with
-`EVE_LOCALIZE_PLUGINS=dir1:dir2` (useful for `make test`). Two files declaring the same dialect
-name, or a plugin reusing a built-in name, fail with `DIALECT_DUPLICATE`. When `apply` parses a lab
-with a plugin dialect, `state.json` records it (`plugin_dialects`), and `revert`, `check`, `plan` and
-`apply` refuse that lab with `UNKNOWN_DIALECT` until the plugin is loaded again. Otherwise the
-values only the plugin can read would stay localized while revert reported success.
+Add a `RuleDialect` subclass in `python/src/evelab/localize/dialects/<name>.py` decorated with
+`@register`. The usual case is data only: `templates`, `sniff`, `block_style`, `mask_form`,
+`iface_aliases` and a tuple of `PatternRule`s. Every non-private module in `dialects/` is imported
+automatically (only the helpers listed in `HELPER_MODULES` are not), so no registry edit is needed.
+Override `parse()` / `render()` only for unusual syntax, as `junos.py` does for braces. A second
+class under an existing dialect name fails with `DIALECT_DUPLICATE`. New vendors are always in-tree
+modules; there is no out-of-tree plugin loading.
 
 Then add `python/tests/localize/fixtures/snippets/<dialect>/*.txt` with `*.facts.json`;
 `test_dialect_contract.py` runs the whole contract (no-op render is byte-identical, render then
@@ -345,7 +321,7 @@ cd python && python3 -m tests.localize.test_dialect_contract skeleton <dialect> 
 A scenario turns facts into questions and edits. Create
 `python/src/evelab/localize/scenarios/<name>.py` and decorate the class with `@register_scenario`. The module
 is imported automatically, like dialects (helpers: `HELPER_MODULES`). A second class under an
-existing id fails with `SCENARIO_DUPLICATE`; a plugin that really means to replace a built-in uses
+existing id fails with `SCENARIO_DUPLICATE`; a class that really means to replace a built-in uses
 `register_scenario(Cls, override=True)`. If `applies()` raises, the scenario is skipped and a
 `SCENARIO_FAILED` error finding is reported (it blocks apply) instead of the questions silently
 disappearing. It implements:

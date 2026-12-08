@@ -74,7 +74,6 @@ EXIT_PRIORITY = (5, 4, 3, 2, 1)
 BLOCKING = ("conflict", "blocker", "error")
 _SEV_RANK = {"info": 0, "warn": 1, "conflict": 2, "blocker": 3, "error": 4}
 DEFAULT_PROFILE = Path(".localize") / "site.toml"
-PLUGINS_ENV = "EVE_LOCALIZE_PLUGINS"
 FIX_PERMS = SCRIPTS_DIR / "fix-lab-permissions.sh"
 
 
@@ -166,15 +165,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     g.add_argument("--plan", type=Path, metavar="FILE", help="apply a saved plan")
     g.add_argument("--save-plan", type=Path, metavar="FILE")
-    g.add_argument(
-        "--plugins",
-        action="append",
-        default=[],
-        type=Path,
-        metavar="DIR",
-        help="extra dialects/scenarios/packs (repeatable; also "
-        f"${PLUGINS_ENV}, {os.pathsep!r}-separated)",
-    )
     g = p.add_argument_group("behaviour")
     g.add_argument("--dry-run", action="store_true", help="never write")
     g.add_argument(
@@ -332,51 +322,13 @@ def _load_state(sess: Session) -> dict[str, Any]:
         return {}
 
 
-def plugin_dirs(sess: Session) -> list[Path]:
-    """``--plugins DIR`` arguments, then ``$EVE_LOCALIZE_PLUGINS`` entries."""
-    env = sess.rt.env if sess.rt.env is not None else os.environ
-    dirs = [Path(p) for p in sess.args.plugins]
-    dirs += [Path(p) for p in env.get(PLUGINS_ENV, "").split(os.pathsep) if p]
-    out: list[Path] = []
-    for d in dirs:
-        if d.resolve() not in [o.resolve() for o in out]:
-            out.append(d)
-    return out
-
-
-def load_plugins(sess: Session) -> None:
-    """Built-in dialects and scenarios first, then the plugin dirs, so a
-    plugin clashing with a built-in is reported (``DIALECT_DUPLICATE`` /
-    ``SCENARIO_DUPLICATE``) against the plugin file, deterministically."""
+def load_builtins() -> None:
+    """Import the built-in dialects and scenarios up front (scenario modules
+    register their ``PARAM_KINDS`` on import)."""
     from . import dialects
 
     dialects.load_builtin()
     load_builtin()
-    dirs = plugin_dirs(sess)
-    if dirs:
-        dialects.load_packs(dirs)
-
-
-def check_recorded_dialects(rel: str, entry: Mapping[str, Any] | None) -> None:
-    """Refuse (UNKNOWN_DIALECT) to work on a lab localized with plugin
-    dialects that are not loaded now: re-planning without them would leave
-    their values localized while revert reports success and check says ok."""
-    from . import dialects
-
-    recorded = (entry or {}).get("plugin_dialects") or {}
-    if not isinstance(recorded, Mapping):
-        return
-    missing = {n: src for n, src in recorded.items() if n not in dialects.REGISTRY}
-    if not missing:
-        return
-    dirs = sorted({str(Path(str(src)).parent) for src in missing.values()})
-    raise LocalizeError(
-        f"{rel}: localized with plugin dialect(s) "
-        f"{', '.join(sorted(missing))} that are not loaded; pass "
-        + " ".join(f"--plugins {d}" for d in dirs)
-        + f" (or set {PLUGINS_ENV})",
-        code="UNKNOWN_DIALECT",
-    )
 
 
 def load_lab(sess: Session, path: Path) -> LabCtx:
@@ -393,7 +345,6 @@ def load_lab(sess: Session, path: Path) -> LabCtx:
         return lc
     aopts = AnalyseOptions(include_outliers=sess.args.include_outliers)
     try:
-        check_recorded_dialects(lc.rel, _load_state(sess).get(lc.lab.lab_id))
         lc.analysis = analyse(lc.lab, lc.manifest, aopts)
     except LocalizeError as exc:
         lc.error, lc.exit_code = f"{lc.rel}: {exc}", exc.exit_code
@@ -1808,7 +1759,7 @@ def main(argv: Sequence[str] | None = None, runtime: Runtime | None = None) -> i
         root = labfiles.find_root(args.root)
         state_dir = args.state_dir.resolve() if args.state_dir else root / ".localize"
         sess = Session(cmd, args, ui, rt, root, state_dir)
-        load_plugins(sess)
+        load_builtins()
         if cmd not in ("undo", "runs"):
             load_inputs(sess)
         HANDLERS[cmd](sess)
