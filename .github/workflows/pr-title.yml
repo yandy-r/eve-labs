@@ -47,6 +47,7 @@ jobs:
             ci
             chore
             style
+            revert
           requireScope: false
           # Squash merges use the PR title as the commit subject, so reject
           # placeholder prefixes agents sometimes open PRs with. Keep the

@@ -48,7 +48,7 @@ make lint                    # ./scripts/style.sh lint; `make format` to auto-fo
 ## MUST / MUST NOT
 
 - **Never** commit secrets: `.env`, tokens, API keys, credentials.
-- **Commits**: Conventional Commits 1.0.0 — `feat|fix|docs|refactor|perf|test|build|ci|chore(scope):
+- **Commits**: Conventional Commits 1.0.0 — `feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert(scope):
 description`. Use `docs(internal): …` for internal plans or research docs.
 - **Issues**: use `.github/ISSUE_TEMPLATE/` forms when present; never open title-only issues.
 - **Pull requests**: follow `.github/pull_request_template.md` when present; link the issue (`Closes #…`).
