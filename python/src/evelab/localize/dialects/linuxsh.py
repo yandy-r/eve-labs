@@ -1,4 +1,4 @@
-"""Docker / Linux startup scripts (design 6.2 ``flat``, 6.3, 6.4, 11.3).
+"""Docker / Linux startup scripts.
 
 Seen in the real labs (docker node configs and ``*_cfgs`` sidecars)::
 

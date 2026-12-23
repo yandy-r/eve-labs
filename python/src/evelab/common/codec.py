@@ -1,4 +1,4 @@
-"""Base64 config-blob codec (design section 5.2).
+"""Base64 config-blob codec.
 
 A blob is the single-line base64 text EVE stores inside ``<config>`` and
 ``<textobject><data>``.  This module turns it into text and back so that an edit

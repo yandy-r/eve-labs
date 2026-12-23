@@ -1,11 +1,11 @@
-"""Cisco ASA / ASAv dialect (design 6, 11.3).
+"""Cisco ASA / ASAv dialect.
 
 Running-config text as saved by the ASA: a leading empty line, ``: ...``
 header comments, ``ip address A M `` with a trailing space, single-line
 ``route <nameif> NET MASK GW 1`` statements and ``Cryptochecksum:`` (which goes
 stale after any edit: reported as a note, never rewritten).
 
-Tag-bearing syntax is only ``interface X.N`` + `` vlan N`` (6.3).  IPsec peers
+Tag-bearing syntax is only ``interface X.N`` + `` vlan N``.  IPsec peers
 used as object names (``tunnel-group 172.173.204.134``, ``group-policy ...``)
 are ``peer_ip`` facts flagged ``object_name``: only the ``azure_s2s`` scenario
 claims them (exact match).  Static routes support stanza (line) deletion.

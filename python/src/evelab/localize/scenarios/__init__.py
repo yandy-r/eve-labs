@@ -1,4 +1,4 @@
-"""Scenario registry (design 10, 13.3).
+"""Scenario registry.
 
 ``SCENARIOS`` maps scenario id -> instance. Built-in scenario modules register
 themselves with :func:`register_scenario` when :func:`load_builtin` imports them
@@ -58,7 +58,7 @@ def _discover_modules() -> tuple[str, ...]:
 
     Every ``scenarios/<name>.py`` that is not private (``_name``) and not in
     ``HELPER_MODULES`` is imported by :func:`load_builtin`, so a new in-tree
-    scenario needs no registry edit (design 13.3).  Import order does not
+    scenario needs no registry edit.  Import order does not
     matter: :func:`ordered` sorts by ``order`` then id.
     """
     return tuple(

@@ -4,7 +4,7 @@ Questions: ``<site_key>/vlan`` only when the canonical scheme tag is numeric and
 PROVEN tag-bearing facts carry it (never for untagged/unknown segments, never
 for internal-only tags).
 
-Plan (section 11.3):
+Plan:
 
 * ``vlan_tag`` / ``vlan_def`` facts attributed to the segment whose value has a
   tag mapping are re-rendered;

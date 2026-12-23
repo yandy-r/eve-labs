@@ -1,7 +1,7 @@
-"""DNS / NTP / domain / search / SLA probe targets (design 6.4, 10.2, 11.3).
+"""DNS / NTP / domain / search / SLA probe targets.
 
 Questions: one per distinct ``(map kind, old value)`` found in service facts, keyed
-by the old value (services are plain values, section 9): ``services/dns:1.1.1.1``,
+by the old value (services are plain values): ``services/dns:1.1.1.1``,
 ``services/domain:netlab.local``, ``services/ntp:pool.ntp.org``,
 ``services/probe:8.8.8.8``. The answer is stored in ``[map.<kind>]`` and the
 planner turns every ``[map.*]`` entry into ``ValueMaps.services``.

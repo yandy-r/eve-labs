@@ -1,4 +1,4 @@
-"""Azure site-to-site VPN on an ASA (design 10.2, 12.7, 15 #44-#46).
+"""Azure site-to-site VPN on an ASA.
 
 Grounded in ``labs/cloud/azure/azure_asa_vpn.unl`` (ASAv-1): a VTI ``Tunnel1``
 (``tunnel destination <Azure public IP>``) with an APIPA ``/30``, the public IP

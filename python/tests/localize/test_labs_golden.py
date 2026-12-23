@@ -1,4 +1,4 @@
-"""Golden discovery for every real lab (design section 14, item 7).
+"""Golden discovery for every real lab.
 
 ``scan --json`` of all 9 labs (segments, schemes, status, question ids, defaults,
 findings) plus the protected inventory and look-alikes must equal

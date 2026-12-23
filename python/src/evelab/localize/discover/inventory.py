@@ -1,4 +1,4 @@
-"""Protected inventory: everything internal that edits must never touch (design 7.5).
+"""Protected inventory: everything internal that edits must never touch.
 
 * ``protected_vlans[scope]``: VLAN numbers named by tag-bearing facts that are not
   attributed to an external segment (and VLANs of a partly external list that are

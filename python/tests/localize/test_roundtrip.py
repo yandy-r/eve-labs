@@ -1,4 +1,4 @@
-"""Golden round-trip, the core acceptance test (design section 14, item 8).
+"""Golden round-trip, the core acceptance test.
 
 For every real lab with cloud networks, on a TEMP COPY (lab + ``*_cfgs`` sidecars +
 committed manifest), driven through the CLI with fake host probes:

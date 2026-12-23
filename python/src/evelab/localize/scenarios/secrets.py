@@ -1,4 +1,4 @@
-"""Placeholder replacement of committed secrets (design 12.7, 15 #46).
+"""Placeholder replacement of committed secrets.
 
 Asked only when discovery reported ``SECRET_COMMITTED`` (group "H Secrets"):
 ``secrets/placeholders`` = ``none`` (default) | ``psk`` (IPsec pre-shared keys

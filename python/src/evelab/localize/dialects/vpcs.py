@@ -1,4 +1,4 @@
-"""VPCS startup configs (design 6.2 ``flat``, 11.3).
+"""VPCS startup configs.
 
 Syntax (VPCS ``ip`` command)::
 

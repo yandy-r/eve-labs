@@ -1,4 +1,4 @@
-"""Cisco IOS-XE dialect: CSR1000v / C8000v (design 6.1-6.5).
+"""Cisco IOS-XE dialect: CSR1000v / C8000v.
 
 Same syntax as IOS for everything the tool touches (``ip domain name`` with a
 space, ``vrf definition``, ``ip route vrf X``, ``GigabitEthernetN.M`` subifs); it

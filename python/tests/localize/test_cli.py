@@ -1,4 +1,4 @@
-"""End-to-end CLI tests (design 14 item 10) on TEMP COPIES of the real labs.
+"""End-to-end CLI tests on TEMP COPIES of the real labs.
 
 Every test builds a repo-like tree (``<tmp>/repo/labs/...``) holding copies of the
 labs it needs plus their ``*_cfgs`` sidecar dirs, and runs :func:`cli.main` with

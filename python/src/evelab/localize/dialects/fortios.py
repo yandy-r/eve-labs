@@ -1,4 +1,4 @@
-"""FortiOS (FortiGate) dialect (design 6, 11.3).
+"""FortiOS (FortiGate) dialect.
 
 ``config X`` / ``edit "y"`` / ``next`` / ``end`` blocks (``blocks.fortios``).
 Interfaces are the ``edit`` entries of ``config system interface``; a VLAN

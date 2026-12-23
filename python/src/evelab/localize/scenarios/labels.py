@@ -5,12 +5,12 @@ default is the profile answer, else the label template (manifest
 ``label_template`` or the NameExplainer suggestion) rendered with the answered
 tag / subnet, else the current name.
 
-Renames (section 11.2): by network id, only cloud networks of the segment. A
+Renames: by network id, only cloud networks of the segment. A
 network named like the segment's primary label gets the new label; any other
 network of the segment keeps its own shape through its template (``203-67`` ->
 ``20-67``). Bridges are never renamed.
 
-Text propagation (section 10.4) only for *distinctive* old labels: containing a
+Text propagation only for *distinctive* old labels: containing a
 digit or a hyphen, at least 5 characters, not a prefix of a bridge name and not
 generic (built-in set + manifest ``generic_labels``). Then ``label_ref`` tokens
 (descriptions, aliases, comments, textobject text nodes) and ``vlan_name``
@@ -72,7 +72,7 @@ def generic_set(manifest: Manifest | None) -> set[str]:
 
 
 def distinctive(label: str, a: Analysis, manifest: Manifest | None = None) -> bool:
-    """Section 10.4: may ``label`` be propagated into device text?"""
+    """May ``label`` be propagated into device text?"""
     if not label or len(label) < MIN_DISTINCT:
         return False
     if not any(c.isdigit() or c == "-" for c in label):

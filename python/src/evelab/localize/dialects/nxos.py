@@ -1,4 +1,4 @@
-"""Cisco NX-OS dialect: Nexus 9000v (design 6.1-6.5, 11.3).
+"""Cisco NX-OS dialect: Nexus 9000v.
 
 Differences from IOS that matter here:
 

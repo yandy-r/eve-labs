@@ -1,8 +1,8 @@
 """Scenario contract: ``Scenario`` protocol, ``Question``, ``Claim``, value maps.
 
-A scenario turns an :class:`~evelab.localize.model.Analysis` into questions (section 10)
+A scenario turns an :class:`~evelab.localize.model.Analysis` into questions
 and, once the answers are known, into a :class:`PlanFragment` of *claims*
-(proposed span replacements, section 11.1). The planner resolves the claims of
+(proposed span replacements). The planner resolves the claims of
 all scenarios together (dedupe, precedence, conflicts, protected facts) and
 turns the survivors into :class:`~evelab.localize.model.Edit` objects.
 
@@ -74,7 +74,7 @@ Setter = Callable[[Answers, Any], None]
 
 
 # --------------------------------------------------------------------------- #
-# Parameter kinds (section 13.3)
+# Parameter kinds
 # --------------------------------------------------------------------------- #
 
 
@@ -85,8 +85,7 @@ class ParamKind:
     ``parse`` turns the typed string into the stored value (raises ``ValueError``);
     ``validate`` returns an error message or ``None``.  Edits are never produced by
     the kind: a new kind needs a scenario that asks the question and plans the
-    edits through :func:`render_fact` inside its ``plan()`` (design 13.3; review
-    fix #30).
+    edits through :func:`render_fact` inside its ``plan()``.
     """
 
     name: str
@@ -248,7 +247,7 @@ for _k in (
 
 @dataclass
 class Question:
-    """One prompt (section 10.1). ``id`` is stable and used in answers files.
+    """One prompt. ``id`` is stable and used in answers files.
 
     ``apply`` (additive) stores a parsed answer into ``Answers``; use
     :func:`apply_answer` rather than calling it directly.
@@ -312,7 +311,7 @@ def apply_answer(ans: Answers, q: Question, raw: str) -> str | None:
 
 
 # --------------------------------------------------------------------------- #
-# Value maps (section 11.1)
+# Value maps
 # --------------------------------------------------------------------------- #
 
 
@@ -485,7 +484,7 @@ def fact_claim(
 
 @runtime_checkable
 class Scenario(Protocol):
-    """Section 3.2. Optional extras the planner honours when present:
+    """Optional extras the planner honours when present:
 
     ``gated: bool`` (True = "G Scenarios" yes/no gate, runs only when the answers
     enable it) and ``contribute(a, ans, maps, ctx)`` (adds entries to the value maps

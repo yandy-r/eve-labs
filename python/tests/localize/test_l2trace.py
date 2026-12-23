@@ -1,4 +1,4 @@
-"""Topology + L2 trace (design 7.1 / 7.2): minilab ``l2lab`` and the real labs."""
+"""Topology + L2 trace: minilab ``l2lab`` and the real labs."""
 
 from __future__ import annotations
 

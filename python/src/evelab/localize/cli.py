@@ -1,4 +1,4 @@
-"""Command line interface (design sections 10, 12 and 13).
+"""Command line interface.
 
 ``scripts/eve-localize`` is a thin shim around :func:`main`. Everything here is
 orchestration: lab selection, profile/answers loading, the question loop, review,

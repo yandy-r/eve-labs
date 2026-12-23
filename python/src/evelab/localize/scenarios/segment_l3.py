@@ -1,4 +1,4 @@
-"""Subnet / gateway / masks / split maps / host overrides (section 11.3 IPv4).
+"""Subnet / gateway / masks / split maps / host overrides.
 
 Questions (only when the canonical scheme has a subnet from PROVEN facts):
 ``<site_key>/subnet``, ``<site_key>/gateway`` (default: same offset in the new

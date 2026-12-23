@@ -1,4 +1,4 @@
-"""F5 BIG-IP ``tmsh`` command dialect (design 6, 11.3).
+"""F5 BIG-IP ``tmsh`` command dialect.
 
 Sidecars hold one ``tmsh`` command per line (the ``tmsh `` prefix is optional,
 as inside the tmsh shell).  Flat layout: no blocks.

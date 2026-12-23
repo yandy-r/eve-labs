@@ -1,4 +1,4 @@
-"""Tests for evelab.common.textutil (design section 14, item 1)."""
+"""Tests for evelab.common.textutil."""
 
 import unittest
 

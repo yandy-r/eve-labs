@@ -1,4 +1,4 @@
-"""Site profile and answers files (design section 9).
+"""Site profile and answers files.
 
 One file format serves both: ``.localize/site.toml`` (the profile) and an answers
 file written by ``--save-answers``. ``Answers`` is therefore an alias of
@@ -9,7 +9,7 @@ win. Tables merge key by key; scalars and arrays are replaced (so
 ``site_routes."x" = []`` really clears a list). The CLI passes
 ``[site.toml, --profile FILE, --answers FILE]``.
 
-Answer resolution order for one segment value (section 9) is: interactive answer,
+Answer resolution order for one segment value is: interactive answer,
 ``segment_answer()`` with the ``[labs."<lab_id>"]`` override on top of
 ``[segments."<site_key>"]``, a value-map match, ``role_bridge()``, keep. This module
 supplies steps 2, 3 and 5 plus the value-map lookup; the planner owns the rest.

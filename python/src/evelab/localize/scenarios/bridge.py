@@ -1,8 +1,8 @@
 """Cloud bridge per segment (+ carrier follow, ``pnetN`` text mentions).
 
 Questions: one ``<site_key>/bridge`` per segment with cloud networks. Defaults
-follow the resolution order of section 9 (answer, lab override, carried segments
-for a CARRIER, role default, keep).
+resolve in order: answer, lab override, carried segments for a CARRIER, role
+default, keep.
 
 Plan: the ``type`` attribute of every cloud network of the segment (xml claim on
 the attribute value only), plus cosmetic ``cloud_ref`` tokens (``to pnet0:

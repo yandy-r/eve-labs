@@ -13,7 +13,7 @@ class EveLabError(Exception):
     """Base class for all errors raised by evelab tools.
 
     ``code`` is a stable upper-case identifier (same namespace style as
-    ``Finding.code``); ``exit_code`` is the CLI exit status (design section 13.1).
+    ``Finding.code``); ``exit_code`` is the CLI exit status.
     Subclasses set both as class attributes; ``code`` may be overridden per instance.
     """
 

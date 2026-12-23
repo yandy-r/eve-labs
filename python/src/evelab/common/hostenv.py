@@ -1,4 +1,4 @@
-"""EVE host probes (design 12.1, 15 rows 56/72/73): bridges, running nodes,
+"""EVE host probes: bridges, running nodes,
 tmp leftovers and the exclusive lock.
 
 Every probe takes its filesystem roots as keyword arguments so tests can point
@@ -28,7 +28,7 @@ PROC = Path("/proc")
 UNETLAB_TMP = Path("/opt/unetlab/tmp")
 ADDONS = Path("/opt/unetlab/addons")
 
-# Extend here to add a cloud kind (design 13.3): (kind, full-match regex).
+# Extend here to add a cloud kind: (kind, full-match regex).
 BRIDGE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("pnet", re.compile(r"pnet\d+")),
     ("nat", re.compile(r"nat\d+")),
@@ -163,7 +163,7 @@ def list_bridges(*, sys_net: Path = SYS_NET) -> dict[str, BridgeInfo]:
 
 
 def bridge_notes(names: Iterable[str], *, sys_net: Path = SYS_NET) -> dict[str, str]:
-    """``{name: note}`` for prompt choice annotation (design 10.2 bridge row)."""
+    """``{name: note}`` for prompt choice annotation."""
     return {n: bridge_info(n, sys_net=sys_net).note for n in names}
 
 
@@ -207,7 +207,7 @@ def bridge_findings(names: Iterable[str], *, sys_net: Path = SYS_NET) -> list[Fi
 
 
 def bridges_summary(bridges: dict[str, BridgeInfo]) -> str:
-    """``bridges: pnet0 up, pnet1 down, nat0 up`` (design 10.5 header)."""
+    """``bridges: pnet0 up, pnet1 down, nat0 up``."""
     if not bridges:
         return "bridges: none detected"
     return "bridges: " + ", ".join(f"{b.name} {b.state}" for b in bridges.values())
@@ -349,7 +349,7 @@ def running_nodes(
     docker_names: Callable[[], Iterable[str]] = docker_container_names,
     self_pid: int | None = None,
 ) -> list[RunningNode]:
-    """Live qemu/iol/dynamips/vpcs/docker nodes of the lab (design 12.1).
+    """Live qemu/iol/dynamips/vpcs/docker nodes of the lab.
 
     A process counts when it is a recognised node launcher (by ``argv[0]``, or
     by the program an ``sh -c`` wrapper runs) **and** is tied to the lab: its
@@ -419,7 +419,7 @@ def runtime_findings(
     docker_names: Callable[[], Iterable[str]] = docker_container_names,
     self_pid: int | None = None,
 ) -> list[Finding]:
-    """Preflight findings for one lab (design 12.1 and 15 row 56).
+    """Preflight findings for one lab.
 
     * live nodes -> ``RUNNING_NODES`` blocker (``warn`` with ``force_running``);
     * no live nodes but a tmp dir -> ``NODES_NOT_WIPED`` info (not a blocker);
@@ -479,7 +479,7 @@ def runtime_findings(
 
 
 class Lock:
-    """Exclusive lock on a file (design 12.1): ``fcntl.flock``.
+    """Exclusive lock on a file: ``fcntl.flock``.
 
     Use as a context manager or call :meth:`acquire` / :meth:`release`. Held by
     someone else -> :class:`~evelab.common.errors.PreconditionError` (code

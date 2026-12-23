@@ -1,4 +1,4 @@
-"""Minimal, deterministic TOML writer (design sections 3 and 9).
+"""Minimal, deterministic TOML writer.
 
 ``tomllib`` reads TOML; this module writes it. Output is stable: keys keep the
 mapping's insertion order, except that within one table plain values come first,

@@ -1,4 +1,4 @@
-"""EVE canvas textobjects (HTML) — text-node facts only (design 6.2, 11.2).
+"""EVE canvas textobjects (HTML) — text-node facts only.
 
 Only text between ``>`` and ``<`` is scanned (``blocks`` ``html`` style, which
 skips tag interiors, inline ``style``, comments and whole ``<svg>`` subtrees),

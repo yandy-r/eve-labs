@@ -1,6 +1,6 @@
 """Interaction layer: prompts, tables, matrix, pager, decoded diff, redaction.
 
-Design sections 10 (questions and interaction), 12.7 (secrets) and 13.1 (CLI).
+Covers questions and interaction, secret masking and CLI output.
 
 Rules this module enforces:
 
@@ -81,7 +81,7 @@ _STATUS_COLOR = {
 
 
 class Redactor:
-    """Masks known secret values (design 12.7). ``show=True`` disables masking.
+    """Masks known secret values. ``show=True`` disables masking.
 
     Values shorter than ``min_len`` are not masked by value, because replacing a
     one- or two-character string everywhere would corrupt unrelated text; span
@@ -127,7 +127,7 @@ def render_matrix(
     style: StyleFn = _plain,
     max_width: int | None = None,
 ) -> list[str]:
-    """Segment / scheme matrix (design 10.5, 13.1 ``scan``).
+    """Segment / scheme matrix (``scan``).
 
     One row per scheme; a segment with several schemes (legacy scopes) gets
     continuation rows and a ``Scope`` column appears.
@@ -192,7 +192,7 @@ def _store_label(edit: Edit) -> str:
 
 
 def render_plan_summary(plan: Plan, *, style: StyleFn = _plain) -> list[str]:
-    """Headline and per-store lines for a plan (design 10.5 ``Plan:`` block)."""
+    """Headline and per-store lines for a plan (the ``Plan:`` block)."""
     edits = plan.edits
     files = {e.file for e in edits}
     cosmetic = sum(1 for e in edits if e.category == "cosmetic")
@@ -276,7 +276,7 @@ def unified_diff(
     redactor: Redactor | None = None,
     style: StyleFn = _plain,
 ) -> list[str]:
-    """Unified diff of decoded text with one ``label`` header (design 10.5).
+    """Unified diff of decoded text with one ``label`` header.
 
     Lines are sanitised, long lines are cut at ``max_line`` characters, known
     secrets are masked and CR is shown as ``\\r``. Colours apply to the result.

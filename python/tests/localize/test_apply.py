@@ -1,4 +1,4 @@
-"""Tests for evelab.localize.apply (design section 12) on minilab temp copies.
+"""Tests for evelab.localize.apply on minilab temp copies.
 
 Host probes always point at fake /proc and /opt/unetlab/tmp trees (this host may
 run a real EVE lab), and the state dir is a temp dir.
