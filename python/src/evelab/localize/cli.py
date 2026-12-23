@@ -97,7 +97,6 @@ class Runtime:
     docker_names: Callable[[], Iterable[str]] = hostenv.docker_container_names
     sys_net: Path = hostenv.SYS_NET
     check_labs_peers: Sequence[Path] | None = None
-    use_fcntl: bool | None = None
 
 
 # --------------------------------------------------------------------------- #
@@ -1061,7 +1060,6 @@ def apply_options(sess: Session, **extra: Any) -> apply.ApplyOptions:
         proc=rt.proc,
         tmp_root=rt.tmp_root,
         docker_names=rt.docker_names,
-        use_fcntl=rt.use_fcntl,
         **extra,
     )
 
