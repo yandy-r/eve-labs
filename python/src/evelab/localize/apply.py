@@ -141,7 +141,6 @@ class ApplyOptions:
     proc: Path = hostenv.PROC
     tmp_root: Path = hostenv.UNETLAB_TMP
     docker_names: Callable[[], Iterable[str]] = hostenv.docker_container_names
-    use_fcntl: bool | None = None
 
 
 @dataclass
@@ -925,7 +924,7 @@ def _validate_all(
 
 
 def _lock(opts: ApplyOptions, near: Path | None = None) -> hostenv.Lock:
-    return hostenv.Lock(_state_dir(opts, near) / "lock", use_fcntl=opts.use_fcntl)
+    return hostenv.Lock(_state_dir(opts, near) / "lock")
 
 
 def _lock_finding(opts: ApplyOptions, near: Path | None) -> Finding | None:

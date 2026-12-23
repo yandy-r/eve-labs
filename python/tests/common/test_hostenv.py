@@ -314,7 +314,6 @@ class LeftoverFindingTests(TempTree):
 
 
 class LockTests(TempTree):
-    @unittest.skipIf(hostenv.fcntl is None, "fcntl unavailable")
     def test_flock_exclusive_and_release(self) -> None:
         path = self.root / ".localize" / "lock"
         with hostenv.exclusive_lock(path):
@@ -327,41 +326,14 @@ class LockTests(TempTree):
         with hostenv.exclusive_lock(path):  # free again
             pass
 
-    @unittest.skipIf(hostenv.fcntl is None, "fcntl unavailable")
     def test_flock_released_on_exception(self) -> None:
         path = self.root / "lock"
         with self.assertRaises(RuntimeError), hostenv.exclusive_lock(path):
             raise RuntimeError("boom")
         hostenv.exclusive_lock(path).acquire().release()
 
-    def test_fallback_excl_lockfile(self) -> None:
-        path = self.root / "sub" / "lock"
-        with hostenv.exclusive_lock(path, use_fcntl=False):
-            self.assertTrue(path.exists())
-            self.assertEqual(path.read_text().strip(), str(os.getpid()))
-            with self.assertRaises(PreconditionError) as cm:
-                hostenv.exclusive_lock(path, use_fcntl=False).acquire()
-            self.assertEqual(cm.exception.code, "LOCK_HELD")
-        self.assertFalse(path.exists())
-
-    @unittest.skipUnless(os.name == "posix", "pid liveness needs POSIX")
-    def test_fallback_takes_over_stale_lock(self) -> None:
-        path = self.root / "lock"
-        # a pid that cannot exist (above pid_max on Linux and most unixes)
-        path.write_text("2147483646\n")
-        with hostenv.exclusive_lock(path, use_fcntl=False):
-            self.assertEqual(path.read_text().strip(), str(os.getpid()))
-
-    def test_fallback_unparseable_lockfile_is_held(self) -> None:
-        path = self.root / "lock"
-        path.write_text("garbage")
-        with self.assertRaises(PreconditionError) as cm:
-            hostenv.exclusive_lock(path, use_fcntl=False).acquire()
-        self.assertTrue(path.exists())
-        self.assertIn("lock", str(cm.exception))
-
     def test_double_acquire_same_object(self) -> None:
-        lk = hostenv.Lock(self.root / "lock", use_fcntl=False)
+        lk = hostenv.Lock(self.root / "lock")
         lk.acquire()
         try:
             with self.assertRaises(RuntimeError):
@@ -369,16 +341,6 @@ class LockTests(TempTree):
         finally:
             lk.release()
         lk.release()  # idempotent
-
-    def test_use_fcntl_without_module_rejected(self) -> None:
-        saved = hostenv.fcntl
-        hostenv.fcntl = None  # type: ignore[assignment]
-        try:
-            with self.assertRaises(ValueError):
-                hostenv.Lock(self.root / "lock", use_fcntl=True)
-            self.assertFalse(hostenv.Lock(self.root / "lock").use_fcntl)
-        finally:
-            hostenv.fcntl = saved  # type: ignore[assignment]
 
 
 if __name__ == "__main__":

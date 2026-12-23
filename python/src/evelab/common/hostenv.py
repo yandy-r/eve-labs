@@ -9,7 +9,7 @@ failing; use :func:`proc_available` to distinguish unavailable process data.
 
 from __future__ import annotations
 
-import contextlib
+import fcntl
 import os
 import re
 import shutil
@@ -22,11 +22,6 @@ from typing import Literal
 
 from .errors import PreconditionError
 from .findings import Finding
-
-try:  # POSIX only; the O_EXCL lockfile covers everything else
-    import fcntl
-except ImportError:  # pragma: no cover - exercised via use_fcntl=False
-    fcntl = None  # type: ignore[assignment]
 
 SYS_NET = Path("/sys/class/net")
 PROC = Path("/proc")
@@ -483,37 +478,16 @@ def runtime_findings(
 # --------------------------------------------------------------------------
 
 
-def _pid_alive(pid: int) -> bool | None:
-    """True/False on POSIX; ``None`` where liveness cannot be tested safely."""
-    if os.name != "posix":
-        return None
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except OSError:
-        return None
-    return True
-
-
 class Lock:
-    """Exclusive lock on a file (design 12.1): ``fcntl.flock`` when available,
-    else an ``O_CREAT|O_EXCL`` lockfile holding the PID.
+    """Exclusive lock on a file (design 12.1): ``fcntl.flock``.
 
     Use as a context manager or call :meth:`acquire` / :meth:`release`. Held by
     someone else -> :class:`~evelab.common.errors.PreconditionError` (code
-    ``LOCK_HELD``, exit 4). ``use_fcntl=False`` forces the fallback (tests,
-    non-POSIX). A stale fallback lockfile whose PID is dead is taken over on
-    POSIX; elsewhere the message tells the user to delete it.
+    ``LOCK_HELD``, exit 4).
     """
 
-    def __init__(self, path: Path, *, use_fcntl: bool | None = None) -> None:
+    def __init__(self, path: Path) -> None:
         self.path = Path(path)
-        self.use_fcntl = (fcntl is not None) if use_fcntl is None else use_fcntl
-        if self.use_fcntl and fcntl is None:
-            raise ValueError("fcntl is not available on this platform")
         self._fd: int | None = None
 
     def _holder(self) -> str:
@@ -526,14 +500,10 @@ class Lock:
         if self._fd is not None:
             raise RuntimeError("lock already held by this object")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self.use_fcntl:
-            self._acquire_flock()
-        else:
-            self._acquire_excl()
+        self._acquire_flock()
         return self
 
     def _acquire_flock(self) -> None:
-        assert fcntl is not None
         fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -548,44 +518,14 @@ class Lock:
         os.write(fd, f"{os.getpid()}\n".encode())
         self._fd = fd
 
-    def _acquire_excl(self) -> None:
-        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
-        for attempt in (0, 1):
-            try:
-                fd = os.open(self.path, flags, 0o644)
-            except FileExistsError:
-                text = _read(self.path)
-                pid = int(text.split()[0]) if text and text.split()[0].isdigit() else 0
-                alive = _pid_alive(pid) if pid else None
-                if alive is False and attempt == 0:
-                    with contextlib.suppress(FileNotFoundError):
-                        self.path.unlink()
-                    continue
-                hint = (
-                    "" if alive is not None else f" (delete it if stale: {self.path})"
-                )
-                raise PreconditionError(
-                    f"another evelab run holds the lock{self._holder()}: "
-                    f"{self.path}{hint}",
-                    code="LOCK_HELD",
-                ) from None
-            os.write(fd, f"{os.getpid()}\n".encode())
-            self._fd = fd
-            return
-
     def release(self) -> None:
         fd, self._fd = self._fd, None
         if fd is None:
             return
         try:
-            if self.use_fcntl:
-                assert fcntl is not None
-                fcntl.flock(fd, fcntl.LOCK_UN)
+            fcntl.flock(fd, fcntl.LOCK_UN)
         finally:
             os.close(fd)
-            if not self.use_fcntl:
-                with contextlib.suppress(FileNotFoundError):
-                    self.path.unlink()
 
     def __enter__(self) -> Lock:
         return self.acquire()
@@ -599,6 +539,6 @@ class Lock:
         self.release()
 
 
-def exclusive_lock(path: Path, *, use_fcntl: bool | None = None) -> Lock:
+def exclusive_lock(path: Path) -> Lock:
     """``with exclusive_lock(Path('.localize/lock')):`` (see :class:`Lock`)."""
-    return Lock(path, use_fcntl=use_fcntl)
+    return Lock(path)
