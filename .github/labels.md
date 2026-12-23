@@ -1,7 +1,8 @@
 # GitHub Labels for eve-labs
 
-Issue tracking, priority and status live in Linear. GitHub labels only classify pull requests
-(Dependabot applies `type:build` and `type:ci`).
+Use GitHub Issues for public reports. Track internal work, priority and status in Linear.
+GitHub labels classify public reports and pull requests. The issue forms apply `type:bug`,
+`type:feature` or `type:docs`. Dependabot applies `type:build` and `type:ci`.
 
 | Label           | Description                                      |
 | --------------- | ------------------------------------------------ |

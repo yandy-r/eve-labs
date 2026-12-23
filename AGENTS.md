@@ -49,8 +49,11 @@ make lint                    # ./scripts/style.sh lint; `make format` to auto-fo
 - **Never** commit secrets: `.env`, tokens, API keys, credentials.
 - **Commits**: Conventional Commits 1.0.0 — `feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert(scope):
 description`. Use `docs(internal): …` for internal plans or research docs.
-- **Issues**: use `.github/ISSUE_TEMPLATE/` forms when present; never open title-only issues.
-- **Pull requests**: follow `.github/pull_request_template.md` when present; link the issue (`Closes #…`).
+- **Issues**: Use GitHub Issues for public reports. Choose the appropriate form in
+  `.github/ISSUE_TEMPLATE/` and never open title-only issues. Track internal work, priority and
+  status in Linear.
+- **Pull requests**: follow `.github/pull_request_template.md` when present. Link the Linear issue
+  for internal work and use `Closes #…` when resolving a GitHub issue.
 - Follow the label taxonomy in [`.github/labels.md`](.github/labels.md).
 - **Modularity**: small, cohesive units with minimal coupling; extract shared logic instead of copy-pasting.
 
