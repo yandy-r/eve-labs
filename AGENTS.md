@@ -35,9 +35,8 @@ make lint                    # ./scripts/style.sh lint; `make format` to auto-fo
   `evelab.localize` = eve-localize, `evelab.analyze` = eve-analyze; stdlib-only Python 3.11, no install needed; config in
   `python/pyproject.toml`; tests: `make localize-test`). New tools get their own subpackage and a shim in `scripts/`.
 - Site localization: `scripts/eve-localize` (package `python/src/evelab/localize/`,
-  tests in `python/tests/localize/`, guide `localize/README.md`, design
-  `docs/internal/lab-localize-design.md`). Committed labs stay at baseline; each lab with cloud
-  networks has a `<stem>.localize.toml` manifest next to it. After changing such a lab, run
+  tests in `python/tests/localize/`, guide `localize/README.md`). Committed labs stay at baseline;
+  each lab with cloud networks has a `<stem>.localize.toml` manifest next to it. After changing such a lab, run
   `./scripts/eve-localize discover <lab> --update`, review the diff, and keep `make localize-check`
   green (`profile --example` regenerates `localize/site.example.toml`).
 - Host fit: `scripts/eve-analyze` (package `python/src/evelab/analyze/`, tests in

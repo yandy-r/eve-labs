@@ -1,4 +1,4 @@
-"""Upstream eBGP toward the home router (design 10.2 "scenario groups", 15 #48/#49).
+"""Upstream eBGP toward the home router.
 
 Signature: a node running ``router bgp L`` has an eBGP neighbor (``remote-as P``,
 directly or through its peer group, ``P != L``) whose address lies inside a

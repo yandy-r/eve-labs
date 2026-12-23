@@ -1,4 +1,4 @@
-"""L2 trace: where each cloud's frames end up, per config scope (design 7.2).
+"""L2 trace: where each cloud's frames end up, per config scope.
 
 For every cloud network the BFS starts at each cabled port with the state
 ``incoming="any"`` (a cloud delivers untagged frames *and* any tag) and follows:

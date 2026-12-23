@@ -1,4 +1,4 @@
-"""Discovery pipeline: ``analyse(lab, manifest, opts) -> Analysis`` (design 7).
+"""Discovery pipeline: ``analyse(lab, manifest, opts) -> Analysis``.
 
 topology (clouds, ports, scopes, parsed configs) -> l2trace (per scope) ->
 segments (units, merges, schemes, status, attribution) -> inventory (protected
@@ -47,7 +47,7 @@ class Discovery:
 def analyse(
     lab: RawLab, manifest: Manifest | None = None, opts: AnalyseOptions | None = None
 ) -> Analysis:
-    """Analyse ``lab`` (section 3.2 contract)."""
+    """Analyse ``lab``."""
     return discover(lab, manifest, opts).analysis
 
 

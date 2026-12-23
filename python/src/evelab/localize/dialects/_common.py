@@ -14,7 +14,7 @@ in the MRO (``class X(ContextRulesMixin, ..., RuleDialect)``):
     (``pool.ntp.org``); render accepts a host name there while IPv4-looking
     values are still validated strictly by ``RuleDialect.render``.
 ``StanzaDeleteMixin``
-    the "stanza deletion support flag" (design 11.3 / 15 #34): dialects that can
+    the "stanza deletion support flag": dialects that can
     delete a whole route stanza set ``supports_stanza_delete = True`` and
     implement ``stanza_span``; callers use ``delete_stanza(fact, ctx)``.
 """
@@ -30,7 +30,7 @@ from ..errors import LocalizeError
 from ..model import Confidence, ConfigText, Fact, Span, TextEdit
 from .base import ParsedConfig, RenderCtx, make_fact_id, rule_applies
 
-# A label-like word in free text (design 10.4 distinctiveness, approximated):
+# A label-like word in free text (distinctiveness, approximated):
 # >= 5 chars of [A-Za-z0-9_-], starts/ends alphanumeric, contains a digit or a
 # hyphen, is not all digits, and is not a cloud bridge reference (pnet0-trunk:
 # the ``pnet0`` part is a ``cloud_ref`` instead).  Never part of an IP/FQDN.
@@ -173,7 +173,7 @@ def label_context_rules(
     """``label_ref`` + ``cloud_ref`` + ``vlan_mention`` rules for free text.
 
     ``contexts`` is ``((suffix, context_regex), ...)``; every rule is flagged
-    ``cosmetic`` (design 11.3: label tokens, ``pnet0`` mentions and ``(VLAN n)``
+    ``cosmetic`` (label tokens, ``pnet0`` mentions and ``(VLAN n)``
     text are cosmetic groups decided by the scenarios).
     """
     out: list[ContextRule] = []
@@ -251,7 +251,7 @@ def through_eol(text: str, end: int) -> int:
 
 
 class StanzaDeleteMixin:
-    """Whole-stanza deletion for route facts (design 11.3 ``site_routes``).
+    """Whole-stanza deletion for route facts.
 
     ``supports_stanza_delete`` is the capability flag planners check with
     ``getattr(dialect, "supports_stanza_delete", False)``.  ``stanza_span``

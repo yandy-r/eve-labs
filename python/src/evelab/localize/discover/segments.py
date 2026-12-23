@@ -1,4 +1,4 @@
-"""Segments: grouping, merge rules, schemes, status, attribution (design 7.3).
+"""Segments: grouping, merge rules, schemes, status, attribution.
 
 Pipeline (``build``):
 

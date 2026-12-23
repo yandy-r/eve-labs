@@ -109,7 +109,7 @@ class ValueMapsTest(unittest.TestCase):
 
 
 class RelevanceTest(unittest.TestCase):
-    """Questions follow facts (section 10.2): only feasible questions."""
+    """Questions follow facts: only feasible questions."""
 
     def test_l2lab_relevance(self) -> None:
         a = disco.mini("l2lab").analysis

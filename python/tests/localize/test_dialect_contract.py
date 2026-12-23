@@ -1,4 +1,4 @@
-"""Dialect contract harness (design 13.3, 14.4) and framework tests.
+"""Dialect contract harness and framework tests.
 
 Two things live here:
 
@@ -840,7 +840,7 @@ _generate_contract_classes()
 
 
 class TestBuiltinDialectsShipSnippets(unittest.TestCase):
-    """Every built-in dialect must have snippet fixtures (13.3)."""
+    """Every built-in dialect must have snippet fixtures."""
 
     def test_snippets_exist(self) -> None:
         missing = [

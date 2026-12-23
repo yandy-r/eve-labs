@@ -1,4 +1,4 @@
-"""Lab manifests: ``<stem>.localize.toml`` (design section 8).
+"""Lab manifests: ``<stem>.localize.toml``.
 
 T4: the typed schema, the strict loader/validator, ``find_for`` and a serialiser
 (``to_dict`` / ``dumps``). T15: ``generate()`` (``discover --write`` / ``--update``)
@@ -1247,7 +1247,7 @@ def check(
     localized_params: Mapping[str, Sequence[str]] | None = None,
     leaks: bool = True,
 ) -> list[Finding]:
-    """CI check of a manifest against discovery (section 8.1, ``localize-check``).
+    """CI check of a manifest against discovery (``localize-check``).
 
     ``a`` must come from ``analyse(lab, m)``. ``m=None`` -> ``UNPINNED`` (warning)
     when the lab has clouds. Error findings: ``MANIFEST_LAB_ID`` /

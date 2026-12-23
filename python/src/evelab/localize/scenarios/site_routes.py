@@ -1,4 +1,4 @@
-"""Supernet / home routes via external gateways (design 10.2, 11.3 "Supernets").
+"""Supernet / home routes via external gateways.
 
 A *site route* is an ``ip_route_dst`` fact (with a mask) whose next hop, on the
 same line or inside the same deletable stanza (Forti ``edit N`` ... ``next``), is an

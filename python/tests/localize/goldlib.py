@@ -1,4 +1,4 @@
-"""Shared helpers for the golden acceptance suite (design section 14, items 7-8).
+"""Shared helpers for the golden acceptance suite.
 
 * :class:`Tree`: a temp repo-like tree holding copies of real labs, their
   ``*_cfgs`` sidecar dirs and their committed ``<stem>.localize.toml`` manifests;

@@ -3,7 +3,7 @@
 Everything here works on ``str`` and reports offsets as indices into that same
 string (never bytes), so spans can be used to splice decoded config text.
 
-Contents (design sections 6.5 and 14.1):
+Contents:
 
 * IPv4 tokenizer with adjacent mask capture (``find_ipv4``)
 * IPv6 literal detector (``find_ipv6``)
@@ -57,7 +57,7 @@ __all__ = [
 # IPv4
 # --------------------------------------------------------------------------- #
 
-# Section 6.5.  The trailing guard is ``(?!\w|\.\w)`` instead of the document's
+# The trailing guard is ``(?!\w|\.\w)`` rather than
 # ``(?![\w.]|\.\d)`` so that a sentence-final period ("to 10.1.1.1.") still
 # matches, while ``1.2.3.4.5`` (OID), ``10.1.1.1.example.com`` and
 # ``172.31.240.10`` (vs ``.1``) do not.
@@ -264,7 +264,7 @@ def find_ipv6(text: str, start: int = 0, end: int | None = None) -> list[Ipv6Tok
 
     Candidates are validated with :mod:`ipaddress`, so times (``12:34:56``),
     MACs (``00:11:22:33:44:55``), ``rd 2:2`` and ``community 204:204`` never
-    match.  Detection only: IPv6 is reported, not rewritten (design 15 #69).
+    match.  Detection only: IPv6 is reported, not rewritten.
     """
     stop = len(text) if end is None else end
     out: list[Ipv6Token] = []

@@ -1,4 +1,4 @@
-"""Topology: clouds, cabled ports, active scopes, parsed configs (design 7.1).
+"""Topology: clouds, cabled ports, active scopes, parsed configs.
 
 ``build(lab)`` gives a :class:`Topology` (pure XML view: networks, ports, scopes).
 ``ConfigIndex`` parses every usable :class:`~evelab.localize.model.ConfigText` exactly
@@ -91,7 +91,7 @@ def build(
     nodes: Mapping[str, Node] | None = None,
     networks: Mapping[str, Network] | None = None,
 ) -> Topology:
-    """Read the XML topology of ``lab`` (design 7.1 steps 1-3)."""
+    """Read the XML topology of ``lab``."""
     nodes = dict(nodes if nodes is not None else lab.node_models())
     networks = dict(networks if networks is not None else lab.network_models())
     configsets = lab.configsets()

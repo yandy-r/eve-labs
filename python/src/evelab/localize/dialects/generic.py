@@ -1,10 +1,10 @@
-"""Fallback dialect and shared helpers for the T11 dialects (design 6.1, 11.3).
+"""Fallback dialect and shared helpers for the T11 dialects.
 
 ``generic`` is what ``pick`` returns when no dialect scores: it reports every
 IPv4 token (``ip_host``, with an adjacent mask), distinctive label-like tokens
 (``label_ref``) and ``pnetN`` mentions (``cloud_ref``), all HEURISTIC.  It never
 produces tag facts.  Discovery upgrades facts that fall inside proven subnets
-to CORRELATED (design 7.3 step 4); nothing here is PROVEN.
+to CORRELATED; nothing here is PROVEN.
 
 Label / ``pnetN`` tokens and the "every token inside a context region" rules
 come from ``_common`` (T10: ``ContextRule``, ``LABEL_TOKEN``, ``CLOUD_TOKEN``)
@@ -67,7 +67,7 @@ def attach_iface_blocks(layout: Layout, resolver: IfaceResolver) -> Layout:
 
 @register
 class Generic(ContextRulesMixin, RuleDialect):
-    """Unknown vendor: HEURISTIC IPv4 + label tokens, never tags (design 6.1)."""
+    """Unknown vendor: HEURISTIC IPv4 + label tokens, never tags."""
 
     name = "generic"
     templates = ()

@@ -1,4 +1,4 @@
-"""Cisco IOS dialect: IOL L3, IOL L2, vIOS, IOSv-L2 (design 6.1-6.5, 11.3).
+"""Cisco IOS dialect: IOL L3, IOL L2, vIOS, IOSv-L2.
 
 Data-only ``RuleDialect`` plus two small overrides:
 

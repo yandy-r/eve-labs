@@ -1,9 +1,9 @@
 """Junos (vJunos switch/router, vMX, vSRX, vQFX) — brace and set style.
 
-Design 6.2 (``brace`` blocks), 6.3 (``vlan-id N;``, ``unit N { vlan-id N; }``),
-6.4 (``name-server``, ``domain-name``/``domain-search``, ``ntp server``) and
-11.3 (``address A/len;``, ``next-hop X;``, ``name-server { X routing-instance
-...; }``).
+Handles ``brace`` blocks, VLANs (``vlan-id N;``, ``unit N { vlan-id N; }``),
+services (``name-server``, ``domain-name``/``domain-search``, ``ntp server``) and
+addressing (``address A/len;``, ``next-hop X;``, ``name-server { X
+routing-instance ...; }``).
 
 Interfaces
 ----------

@@ -1,4 +1,4 @@
-"""Segments, names, inventory and analyse() (design 7.3-7.6, 8.3)."""
+"""Segments, names, inventory and analyse()."""
 
 from __future__ import annotations
 

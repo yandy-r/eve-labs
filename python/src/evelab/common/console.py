@@ -91,7 +91,7 @@ class QuitRequested(EveLabError):
 
 
 class UnansweredError(EveLabError):
-    """A question had no answer and the console cannot ask (design 13.1: exit 3)."""
+    """A question had no answer and the console cannot ask (exit 3)."""
 
     code = "UNANSWERED"
     exit_code = 3
@@ -480,7 +480,7 @@ class Console:
         allow_back: bool = False,
         required: bool = True,
     ) -> Reply:
-        """Ask for a value (design 10.3 keys).
+        """Ask for a value.
 
         Enter takes ``default`` (or keeps ``current``), ``k`` keeps ``current``,
         ``s`` skips (``allow_skip``), ``?`` prints ``evidence``, ``b`` goes back

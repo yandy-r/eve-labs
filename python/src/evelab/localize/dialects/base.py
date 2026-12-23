@@ -1,4 +1,4 @@
-"""Dialect contract and the data-driven ``RuleDialect`` (design section 6.1).
+"""Dialect contract and the data-driven ``RuleDialect``.
 
 Most vendors only declare data::
 
@@ -123,7 +123,7 @@ class PatternRule:
     list_style: Literal["nxos", "ios", "space", "brace"] | None = None
     anchored_keywords: tuple[str, ...] = ()  # documentation + negative-test hints
     negative: tuple[str, ...] = ()  # example lines that must NOT match
-    # Extensions (design 6.1 lists the fields above; these default to "off"):
+    # Extensions (these default to "off"):
     role: str | None = None  # one of ROLES; inferred from kind + l2 when None
     flags: tuple[str, ...] = ()  # copied to Fact.flags, e.g. ("cosmetic",)
 

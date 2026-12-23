@@ -1,4 +1,4 @@
-"""Config stores: embedded startup/configset blobs, textobjects and sidecars (5.3).
+"""Config stores: embedded startup/configset blobs, textobjects and sidecars.
 
 ``load_texts`` turns everything a lab carries as text into ``ConfigText`` objects:
 
@@ -318,7 +318,7 @@ def _set_name(d: Path, exact: Path) -> str | None:
 
 
 def find_sidecar_dirs(lab_path: Path, manifest: Manifest | None) -> SidecarDirs:
-    """Resolve the sidecar directories of ``lab_path`` (design 5.3)."""
+    """Resolve the sidecar directories of ``lab_path``."""
     lab_path = Path(lab_path)
     parent = lab_path.parent
     stem = lab_path.stem

@@ -1,4 +1,4 @@
-"""Dialect registry: ``register``, ``pick`` (design 3.2, 6.1, 13.3).
+"""Dialect registry: ``register``, ``pick``.
 
 ``REGISTRY`` maps a dialect name to a shared instance.  Built-in dialect modules
 (every non-private ``dialects/<name>.py`` except the helpers in
@@ -54,7 +54,7 @@ def _discover_modules() -> tuple[str, ...]:
 
     Every ``dialects/<name>.py`` that is not private (``_name``) and not a
     helper in ``HELPER_MODULES`` is imported by ``load_builtin``; a new
-    in-tree dialect needs no registry edit (design 13.3).
+    in-tree dialect needs no registry edit.
     """
     return tuple(
         sorted(

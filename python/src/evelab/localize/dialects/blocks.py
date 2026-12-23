@@ -1,4 +1,4 @@
-"""Tolerant block parsers (design section 6.2).
+"""Tolerant block parsers.
 
 ``split(text, style)`` turns config text into a :class:`Layout`: the list of
 physical lines (each knowing the chain of blocks it sits in and whether it must
@@ -35,7 +35,7 @@ from ..model import Span
 
 STYLES = ("indent", "fortios", "brace", "flat", "html")
 
-# Spliced console syslog (design 6.2): "*Dec 28 18:28:00.651: %SYS-5-..."
+# Spliced console syslog: "*Dec 28 18:28:00.651: %SYS-5-..."
 SYSLOG_RE = re.compile(r"^\*\w{3} +\d+ \d\d:\d\d:\d\d\.\d+: %")
 
 

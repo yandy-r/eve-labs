@@ -1,4 +1,4 @@
-"""Raw, span-indexed view of an EVE-NG ``.unl`` lab (design section 5.1).
+"""Raw, span-indexed view of an EVE-NG ``.unl`` lab.
 
 ``RawLab`` keeps the exact file bytes and a span index built by a small
 markup tokenizer.  The file is **never re-serialised**: every change is a

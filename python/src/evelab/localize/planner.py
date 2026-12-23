@@ -1,4 +1,4 @@
-"""Planner: answers -> ValueMaps -> scenario claims -> Plan (design 11).
+"""Planner: answers -> ValueMaps -> scenario claims -> Plan.
 
 Single pass: every scenario computes its claims from the ORIGINAL texts with the
 same :class:`ValueMaps`, so swaps (tag 2<->3, subnet A<->B) cannot chain. Claims
@@ -840,7 +840,7 @@ def collect_questions(
 
 
 def build_plan(a: Analysis, ans: Answers, opts: PlanOptions | None = None) -> Plan:
-    """Section 3.2: the full plan for one analysed lab."""
+    """The full plan for one analysed lab."""
     opts = opts or PlanOptions()
     lab_id = opts.lab_id or a.lab.lab_id
     maps, findings = build_value_maps(a, ans, opts)

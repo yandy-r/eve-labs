@@ -1,4 +1,4 @@
-"""NameExplainer: what the numbers in a cloud network name mean (design 7.4).
+"""NameExplainer: what the numbers in a cloud network name mean.
 
 Every digit run of a label is classified against the segment it belongs to:
 

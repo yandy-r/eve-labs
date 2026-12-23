@@ -133,7 +133,7 @@ class FactTests(unittest.TestCase):
     def test_core_kinds(self) -> None:
         for kind in ("ip_host", "vlan_tag", "secret", "ipv6_literal", "cloud_ref"):
             self.assertIn(kind, CORE_FACT_KINDS)
-        # 25 built-in kinds (24 from section 4 + log_server, T9); packs and
+        # 25 built-in kinds; packs and
         # plugins may register more at runtime, so this is a lower bound.
         self.assertGreaterEqual(len(CORE_FACT_KINDS), 25)
         self.assertIn("log_server", CORE_FACT_KINDS)

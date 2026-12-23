@@ -1,7 +1,4 @@
-"""Shared dataclasses and enums: THE frozen contract (design section 4).
-
-Changing anything here requires updating docs/internal/lab-localize-design.md.
-"""
+"""Shared dataclasses and enums: THE frozen contract."""
 
 from __future__ import annotations
 
@@ -51,7 +48,7 @@ class ConfigText:
     opaque: bool = False
 
 
-FactKind = str  # extendable; registered kinds below (see section 13.3)
+FactKind = str  # extendable; registered kinds below
 CORE_FACT_KINDS: set[str] = {
     "ip_host",
     "ip_gateway",

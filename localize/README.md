@@ -339,5 +339,3 @@ producing it to the relevant dialects. If it needs a new answer type, register a
 because edits always come from `Dialect.render` via `render_fact()` in the scenario's `plan()`). Per-lab options live in
 the manifest (`[scenarios.<id>]`) and in answers
 (`[labs."<id>".scenarios.<id>]`). Add tests under `python/tests/localize/`.
-
-The design document (`docs/internal/lab-localize-design.md`) has the full contract.

@@ -1,4 +1,4 @@
-"""Apply engine (design section 12): preflight, transaction, validation, undo.
+"""Apply engine: preflight, transaction, validation, undo.
 
 Nothing in this module decides *what* to change; it turns a :class:`Plan` into
 bytes, proves that only the planned bytes changed, and writes them safely:
@@ -18,7 +18,7 @@ bytes, proves that only the planned bytes changed, and writes them safely:
   uuid and never touch the originals.
 
 How :class:`~evelab.localize.model.Edit` offsets are interpreted (contract for the
-planner, see the design doc "Resolutions applied when apply.py was written"):
+planner):
 
 * ``xml_attr``: ``text_edit.start/end`` are **byte offsets** of an attribute
   *value* span in the ``.unl`` (``RawAttr.span``); ``old``/``new`` are decoded
@@ -119,8 +119,8 @@ class ApplyOptions:
     """Everything the engine needs besides the plan (CLI flags map 1:1).
 
     Host probe roots (``proc``, ``tmp_root``, ``docker_names``) exist so tests
-    can inject fakes; ``rescan`` is the re-scan idempotency hook (design 12.3
-    step 7): called with the staged lab path and the plan, it must return the
+    can inject fakes; ``rescan`` is the re-scan idempotency hook: called
+    with the staged lab path and the plan, it must return the
     residual edits (or their count) of analyse + build_plan with the same
     answers; anything but zero rolls the lab back.  It may also raise
     :class:`ValidationError` (e.g. schemes differ from the targets).
@@ -684,7 +684,7 @@ def validate_written(
     peers: Sequence[Path] = (),
     check_labs_script: Path | None = CHECK_LABS,
 ) -> list[Finding]:
-    """Validate a written ``.unl`` against ``before`` + ``plan`` (design 12.3).
+    """Validate a written ``.unl`` against ``before`` + ``plan``.
 
     Covers steps 1-4 and 6: well-formed ``<lab>`` with the expected id, ids and
     counts unchanged, bytes outside the planned spans identical (and the planned
@@ -781,7 +781,7 @@ def _check_labs_findings(
 
 
 def _mirror_findings(changes: Changes) -> list[Finding]:
-    """Sidecar/blob pairs byte-identical before must stay identical (12.3.5)."""
+    """Sidecar/blob pairs byte-identical before must stay identical."""
     lab = changes.lab
     names = {n.id: n.name for n in lab.nodes()}
     try:
@@ -1154,7 +1154,7 @@ def _dest_collisions(plans: Sequence[Plan], opts: ApplyOptions) -> list[Finding]
 
 
 def preflight(plans: Sequence[Plan], opts: ApplyOptions) -> list[Finding]:
-    """All preconditions for applying ``plans`` (design 12.1).
+    """All preconditions for applying ``plans``.
 
     Severity ``blocker`` stops the affected lab (exit 4 when applied); ``warn``
     and ``info`` are reported only.  Never writes anything (the lock is taken
@@ -1493,7 +1493,7 @@ def _rollback(
 
 
 def apply_plans(plans: Sequence[Plan], opts: ApplyOptions) -> RunRecord:
-    """Apply ``plans`` as one run; each lab is its own transaction (12.2).
+    """Apply ``plans`` as one run; each lab is its own transaction.
 
     Holds ``<state_dir>/lock`` for the whole run (``PreconditionError`` if
     held).  A lab that fails preflight is ``skipped``; one that fails building
