@@ -9,28 +9,8 @@ from somewhere else after the fact.
 
 ## Current state
 
-The block below is read by tools; the table is generated from it. Change both with
-`scripts/release-state-update.sh` (or `/ycc:release-model`), never by hand; `make test`
-fails when the table drifts from the block.
-
-<!-- ycc-release-state
-model: trunk-only
-trunk: main
-support: latest-minor
-backport_label: backport:{X.Y}
-tracker: linear-labels
-tracker_ref: Release
--->
-
-<!-- ycc-release-state:table:begin -->
-
-Model: **trunk-only**. Support window: latest-minor.
-
-| Role  | Branch | Notes                        |
-| ----- | ------ | ---------------------------- |
-| Trunk | `main` | Every release is tagged here |
-
-<!-- ycc-release-state:table:end -->
+Trunk-only: `main` is the only long-lived branch, and every release is tagged on it. Only
+the latest minor version is supported.
 
 ## Rules
 
@@ -41,8 +21,8 @@ Model: **trunk-only**. Support window: latest-minor.
    weeks) and named `<type>/<issue-id>-<slug>`. If one falls behind, rebase it.
 3. **Never "sync" one long-lived branch into another.** No `sync main into …` PRs.
 4. **Every release comes from `main`.** Fixes ship in the next release; there are no
-   maintenance branches and no backports. When an older version needs patches, upgrade the
-   model with `/ycc:release-model --upgrade` instead of branching ad hoc.
+   maintenance branches and no backports. When an older version needs patches, change
+   this policy first instead of branching ad hoc.
 5. **No new long-lived branches.** Large work lands on `main` in small PRs. See
    [Unfinished work](#unfinished-work).
 6. **`main` is always releasable.** CI green, and nothing half-built reachable by users.
@@ -81,8 +61,6 @@ Tags follow `vX.Y.Z`. Version files: none (tags only). Changelog:
 3. The release workflow publishes the GitHub Release. It fails without publishing if the
    tag is lightweight, not on `main`, or has no `CHANGELOG.md` section; fix the cause and
    re-run the job.
-
-`/ycc:releaser` automates these steps and checks you are on the right branch.
 
 ## Planning
 
