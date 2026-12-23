@@ -3,7 +3,7 @@ name: Test
 on:
   pull_request:
   push:
-    branches: [main, "release/**"]
+    branches: [main]
 
 concurrency:
   group: test-${{ github.workflow }}-${{ github.ref }}

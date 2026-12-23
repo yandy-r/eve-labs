@@ -16,8 +16,7 @@ publishes that section as the GitHub Release notes.
 
 - Release workflow (`.github/workflows/release.yml`): pushing a `vX.Y.Z` tag on `main`
   publishes a GitHub Release with that version's notes from this file.
-- `scripts/release-state-update.sh` to change the release state in `RELEASING.md`, and
-  `scripts/release-notes.sh` to read and check this changelog.
+- `scripts/release-notes.sh` to read and check this changelog.
 
 ### Removed
 
