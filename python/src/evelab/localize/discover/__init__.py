@@ -198,7 +198,7 @@ def discover(
                 "lab has no cloud network: nothing to localize",
             )
         )
-    findings.extend(_config_findings(index, facts))
+    findings.extend(_config_findings(index))
     pinned = _pinned(manifest, build, topo, findings)
     analysis = Analysis(
         lab=lab,
@@ -216,9 +216,7 @@ def discover(
     return Discovery(analysis, topo, index, traces, build)
 
 
-def _config_findings(
-    index: topology.ConfigIndex, facts: dict[str, Fact]
-) -> list[Finding]:
+def _config_findings(index: topology.ConfigIndex) -> list[Finding]:
     out: list[Finding] = []
     for nc in index.all_configs():
         if nc.text.mirror_of is not None:

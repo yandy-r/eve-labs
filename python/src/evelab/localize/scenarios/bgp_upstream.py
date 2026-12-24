@@ -40,6 +40,7 @@ from .base import (
     Setter,
     ValueMaps,
     fact_claim,
+    no_check,
     render_fact,
     text_index,
 )
@@ -249,10 +250,6 @@ def _prefix_list(ups: list[Upstream]) -> list[IPv4Network]:
     return out
 
 
-def _no_check(value: str, _ans: Answers) -> str | None:
-    return None
-
-
 def _peer_answers(opts: dict) -> dict[str, IPv4Address]:
     """``peers = { "<old>" = "<new>" }`` option (invalid entries ignored)."""
     raw = opts.get("peers")
@@ -341,7 +338,7 @@ class BgpUpstreamScenario:
                     default=default,
                     default_source="keep" if ans_v is None else f"scenarios.{SID}",
                     choices=None,
-                    validate=_no_check,
+                    validate=no_check,
                     depends_on=[gate_id],
                     scenario=SID,
                     apply=option_setter(SID, key, lab_id),
@@ -365,7 +362,7 @@ class BgpUpstreamScenario:
                         f"scenarios.{SID}.peers" if mapped is not None else "keep"
                     ),
                     choices=None,
-                    validate=_no_check,
+                    validate=no_check,
                     depends_on=[gate_id],
                     scenario=SID,
                     apply=_peer_setter(peer, lab_id),

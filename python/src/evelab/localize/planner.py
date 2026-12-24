@@ -415,7 +415,7 @@ def build_value_maps(
         if value is not None:
             maps.secrets[name] = value
 
-    findings.extend(_validate_maps(a, ans, maps, answers))
+    findings.extend(_validate_maps(a, maps, answers))
     return maps, findings
 
 
@@ -455,7 +455,7 @@ def _is_manifest_vlan(maps: ValueMaps, key: str, vlan: int) -> bool:
 
 
 def _validate_maps(
-    a: Analysis, ans: Answers, maps: ValueMaps, answers: dict[str, Any]
+    a: Analysis, maps: ValueMaps, answers: dict[str, Any]
 ) -> list[Finding]:
     out: list[Finding] = []
     # VLANs: protected / duplicate on the target bridge

@@ -146,7 +146,7 @@ class SegmentL2Scenario:
 
             def validate(
                 value: str,
-                ans: Answers,
+                _ans: Answers,
                 scopes: set[str] = scopes,
                 own: set[int] = own,
             ) -> str | None:

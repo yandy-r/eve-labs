@@ -357,7 +357,7 @@ class LabelsScenario:
                 ref_facts = [a.facts[r] for r in refs]
 
             def validate(
-                value: str, ans: Answers, ref_facts: list[Fact] = ref_facts
+                value: str, _ans: Answers, ref_facts: list[Fact] = ref_facts
             ) -> str | None:
                 value = value.strip()
                 err = label_error(value)

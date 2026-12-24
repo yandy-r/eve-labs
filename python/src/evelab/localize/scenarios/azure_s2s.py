@@ -50,6 +50,7 @@ from .base import (
     Validator,
     ValueMaps,
     fact_claim,
+    no_check,
     render_fact,
     text_index,
 )
@@ -227,10 +228,6 @@ def find_azure(a: Analysis, m: Manifest | None = None) -> list[AzureS2S]:
     return out
 
 
-def _no_check(value: str, _ans: Answers) -> str | None:
-    return None
-
-
 def _validate_apipa(value: str, _ans: Answers) -> str | None:
     ip = parse_ip(value)
     if ip is None:
@@ -365,7 +362,7 @@ class AzureS2SScenario:
                     default=current if ans_v is None else str(ans_v),
                     default_source="keep" if ans_v is None else f"scenarios.{SID}",
                     choices=None,
-                    validate=validate or _no_check,
+                    validate=validate or no_check,
                     depends_on=[gate_id],
                     scenario=SID,
                     apply=option_setter(SID, key, lab_id),
@@ -410,7 +407,7 @@ class AzureS2SScenario:
                     default=None,
                     default_source="keep",
                     choices=None,
-                    validate=lambda v, a: None,
+                    validate=no_check,
                     depends_on=[gate_id],
                     evidence=[f.id for f in az.psk_facts],
                     scenario=SID,

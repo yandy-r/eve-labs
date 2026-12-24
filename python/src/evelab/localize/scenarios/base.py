@@ -53,6 +53,7 @@ __all__ = [
     "ValueMaps",
     "apply_answer",
     "fact_claim",
+    "no_check",
     "register_param_kind",
     "segment_setter",
 ]
@@ -99,6 +100,11 @@ PARAM_KINDS: dict[str, ParamKind] = {}
 def register_param_kind(kind: ParamKind) -> ParamKind:
     PARAM_KINDS[kind.name] = kind
     return kind
+
+
+def no_check(_value: str, _ans: Answers) -> str | None:
+    """Validator for questions whose kind parser is the only check."""
+    return None
 
 
 def _try(parse: Callable[[str], Any]) -> Validator:
@@ -232,9 +238,9 @@ for _k in (
     ),
     ParamKind("asn", _parse_asn, _try(_parse_asn)),
     ParamKind("bool", _parse_bool, _try(_parse_bool)),
-    ParamKind("choice", str.strip, lambda v, a: None),
-    ParamKind("text", str, lambda v, a: None),
-    ParamKind("secret", str, lambda v, a: None),
+    ParamKind("choice", str.strip, no_check),
+    ParamKind("text", str, no_check),
+    ParamKind("secret", str, no_check),
     ParamKind("routes", _parse_route_list, _try(_parse_route_list)),
 ):
     register_param_kind(_k)
