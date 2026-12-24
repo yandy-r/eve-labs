@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from evelab.common.checklabs import check_labs
 from evelab.common.unl import RawLab
 from evelab.localize import answers, apply, cli
 
@@ -378,8 +379,7 @@ class InteractiveTests(TreeCase):
         self.assertEqual(len(copies), 1)
         new = RawLab.read(copies[0])
         self.assertNotEqual(new.lab_id, RawLab.read(lab).lab_id)
-        rc, msg = apply.run_check_labs([copies[0], lab])
-        self.assertEqual(rc, 0, msg)
+        self.assertEqual(check_labs([copies[0], lab]), [])
 
 
 class SdwanTests(TreeCase):
@@ -407,8 +407,7 @@ class SdwanTests(TreeCase):
         self.assertIn("localized", out)
         self.assertTrue((self.t.tmp / "saved.toml").is_file())
         lab = self.t.labs[SDWAN]
-        rc, msg = apply.run_check_labs([lab])
-        self.assertEqual(rc, 0, msg)
+        self.assertEqual(check_labs([lab]), [])
 
         code, out, err = self.t.run("apply", *common, "--yes", "--allow-unpinned")
         self.assertEqual(code, 0, err)
