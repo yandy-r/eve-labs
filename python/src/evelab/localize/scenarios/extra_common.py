@@ -18,7 +18,7 @@ from evelab.common.tomlw import TomlValue
 
 from ..model import Analysis, Fact
 from ..profile import Answers, LabOverride, ScenarioAnswer
-from .base import Question, Setter
+from .base import Question, Setter, no_check
 
 if TYPE_CHECKING:
     from ..manifest import Manifest
@@ -99,7 +99,7 @@ def gate_question(
         default="no",
         default_source="gate (default no)",
         choices=["yes", "no"],
-        validate=lambda v, a: None,
+        validate=no_check,
         evidence=evidence,
         scenario=sid,
         apply=setter,

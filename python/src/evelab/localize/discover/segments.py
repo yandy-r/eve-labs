@@ -945,7 +945,7 @@ def build(
                         if s.key == seg_key:
                             s.notes.append("hint: " + msg)
     sb = SegmentBuild(all_segments, findings, units, seg_eps, seg_doms)
-    _attribute(sb, plans, plan_keys, topo, index, facts, texts, include_outliers)
+    _attribute(sb, plans, plan_keys, topo, index, facts, texts)
     _segment_findings(sb, topo, traces, facts)
     return sb
 
@@ -979,7 +979,6 @@ def _attribute(
     index: ConfigIndex,
     facts: Mapping[str, Fact],
     texts: Sequence[ConfigText],
-    include_outliers: bool,
 ) -> None:
     findings = sb.findings
     # 1. endpoint facts (PROVEN) and gateways; then outliers
