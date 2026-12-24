@@ -27,8 +27,9 @@ from collections import Counter
 from collections.abc import Iterable
 from ipaddress import IPv4Address
 
+from evelab.common.checklabs import check_labs
 from evelab.common.textutil import find_ipv4
-from evelab.localize import apply, manifest, profile
+from evelab.localize import manifest, profile
 from evelab.localize.discover.inventory import TAG_FACT_KINDS, protected_fact_ids
 from evelab.localize.model import Analysis, Fact
 from evelab.localize.scenarios.base import current_bridge
@@ -102,8 +103,7 @@ class RoundTripCase(unittest.TestCase):
         self.assertEqual(element_counts(before[rel]), element_counts(after[rel]))
 
         # 2. validity, structure, protected inventory
-        rc, msg = apply.run_check_labs([lab])
-        self.assertEqual(rc, 0, msg)
+        self.assertEqual(check_labs([lab]), [])
         self.run_cli(tree, "check", "--lab", stem)
         loc = tree.analysis(stem)
         self.assertEqual(

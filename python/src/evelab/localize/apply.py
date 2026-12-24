@@ -56,7 +56,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from evelab.common import hostenv
-from evelab.common.checklabs import CHECK_LABS, run_check_labs
+from evelab.common.checklabs import check_labs
 from evelab.common.codec import apply_text_edits, decode_blob, edit_blob
 from evelab.common.unl import (
     RawBlob,
@@ -92,7 +92,6 @@ __all__ = [
     "load_state",
     "plan_digest",
     "preflight",
-    "run_check_labs",
     "sidecar_decode",
     "sidecar_encode",
     "undo",
@@ -682,15 +681,14 @@ def validate_written(
     changes: Changes | None = None,
     expect_lab_id: str | None = None,
     peers: Sequence[Path] = (),
-    check_labs_script: Path | None = CHECK_LABS,
 ) -> list[Finding]:
     """Validate a written ``.unl`` against ``before`` + ``plan``.
 
     Covers steps 1-4 and 6: well-formed ``<lab>`` with the expected id, ids and
     counts unchanged, bytes outside the planned spans identical (and the planned
     spans hold exactly the planned bytes), edited blobs canonical with the same
-    encoding and trailing newline, and ``check-labs`` on the file plus ``peers``
-    (``check_labs_script=None`` skips it).  Mirrors (5) and re-scan (7) need the
+    encoding and trailing newline, and ``check-labs`` on the file plus ``peers``.
+    Mirrors (5) and re-scan (7) need the
     sidecars and the analysis and are run by :func:`apply_plans`.  Returns error
     findings (empty = valid).
     """
@@ -756,27 +754,18 @@ def validate_written(
             out.append(_err("VALIDATION_BLOB", f"{where} changed encoding"))
         elif nd.text.endswith("\n") != od.text.endswith("\n"):
             out.append(_err("VALIDATION_BLOB", f"{where} changed trailing newline"))
-    if check_labs_script is not None:
-        out.extend(_check_labs_findings(path, peers, check_labs_script))
+    out.extend(_check_labs_findings(path, peers))
     return out
 
 
-def _check_labs_findings(
-    path: Path, peers: Sequence[Path], script: Path
-) -> list[Finding]:
-    with tempfile.TemporaryDirectory(prefix="evelab-localize-check-") as tmp:
-        target = path
-        if path.suffix != ".unl":
-            target = Path(tmp) / "candidate.unl"
-            shutil.copyfile(path, target)
-        others = [p for p in peers if not _same(p, path)]
-        try:
-            rc, text = run_check_labs([*others, target], script)
-        except Exception as exc:  # noqa: BLE001 - report, never crash validation
-            return [_err("VALIDATION_CHECK_LABS", f"check-labs crashed: {exc}")]
-    if rc == 0:
+def _check_labs_findings(path: Path, peers: Sequence[Path]) -> list[Finding]:
+    others = [p for p in peers if not _same(p, path)]
+    try:
+        lines = check_labs([*others, path])
+    except Exception as exc:  # noqa: BLE001 - report, never crash validation
+        return [_err("VALIDATION_CHECK_LABS", f"check-labs crashed: {exc}")]
+    if not lines:
         return []
-    lines = [ln for ln in text.splitlines() if ln.startswith("ERROR")]
     return [_err("VALIDATION_CHECK_LABS", f"check-labs failed for {path}", lines)]
 
 

@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from evelab.common.checklabs import check_labs
 from evelab.common.unl import RawLab
 from evelab.localize import apply as ap
 from evelab.localize.errors import PreconditionError
@@ -185,8 +186,7 @@ class CopyModeSafetyTest(unittest.TestCase):
         self.assertIn("DEST_ID_DUPLICATE", [f.code for f in rec.findings])
         new_id = RawLab.read(out / env.lab.name).lab_id
         self.assertNotEqual(new_id, env.raw.lab_id)
-        rc, msg = ap.run_check_labs([env.lab, out / env.lab.name])
-        self.assertEqual(rc, 0, msg)
+        self.assertEqual(check_labs([env.lab, out / env.lab.name]), [])
 
 
 class PerLabJournalTest(unittest.TestCase):

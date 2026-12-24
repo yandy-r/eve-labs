@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from evelab.common.checklabs import run_check_labs
+from evelab.common.checklabs import check_labs
 from evelab.common.errors import (
     ConflictError,
     PreconditionError,
@@ -140,11 +140,7 @@ def validate(
         cand = Path(tmp) / "candidate.unl"
         cand.write_bytes(data)
         others = [p for p in peers if p.resolve() != Path(lab.path).resolve()]
-        rc, text = run_check_labs([*others, cand])
-    if rc != 0:
-        errs += [ln for ln in text.splitlines() if ln.startswith("ERROR")] or [
-            "check-labs failed"
-        ]
+        errs.extend(check_labs([*others, cand]))
     return errs
 
 

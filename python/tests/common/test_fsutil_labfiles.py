@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evelab.common.checklabs import run_check_labs
+from evelab.common.checklabs import check_labs
 from evelab.common.errors import EveLabError
 from evelab.common.fsutil import atomic_write
 from evelab.common.labfiles import resolve_lab_names
@@ -46,10 +46,10 @@ class CheckLabsTest(unittest.TestCase):
             a, b = Path(tmp) / "a.unl", Path(tmp) / "b.unl"
             a.write_text('<lab id="1"/>')
             b.write_text('<lab id="1"/>')
-            self.assertEqual(run_check_labs([a])[0], 0)
-            rc, text = run_check_labs([a, b])
-            self.assertEqual(rc, 1)
-            self.assertIn("duplicate lab id", text)
+            self.assertEqual(check_labs([a]), [])
+            self.assertEqual(
+                check_labs([a, b]), [f"ERROR {b}: duplicate lab id 1 (also in {a})"]
+            )
 
 
 if __name__ == "__main__":
