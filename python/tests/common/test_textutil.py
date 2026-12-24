@@ -355,9 +355,6 @@ class TestTokens(unittest.TestCase):
         self.assertIsNone(rx.search("EVE-MGMT-2030"))
         self.assertIsNone(rx.search("EVE-MGMT-203-x"))
         self.assertIsNone(rx.search("eve-mgmt-203"))
-        self.assertIsNotNone(
-            token_re("eve-mgmt-203", ignore_case=True).search("EVE-MGMT-203")
-        )
 
     def test_token_re_alias_not_inside_longer_alias(self) -> None:
         rx = token_re("pnet0")

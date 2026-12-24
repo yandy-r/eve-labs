@@ -297,21 +297,21 @@ def find_ipv6(text: str, start: int = 0, end: int | None = None) -> list[Ipv6Tok
 # --------------------------------------------------------------------------- #
 
 
-def _bounded(token: str, flags: int) -> re.Pattern[str]:
+def _bounded(token: str) -> re.Pattern[str]:
     if not token:
         raise ValueError("empty token")
     before = r"(?<![\w-])" if re.match(r"\w", token[0]) else ""
     after = r"(?![\w-])" if re.match(r"\w", token[-1]) else ""
-    return re.compile(before + re.escape(token) + after, flags)
+    return re.compile(before + re.escape(token) + after)
 
 
-def token_re(token: str, *, ignore_case: bool = False) -> re.Pattern[str]:
+def token_re(token: str) -> re.Pattern[str]:
     """Whole-token matcher for a label such as ``EVE-MGMT-203``.
 
     ``pnet0`` does not match inside ``pnet0-trunk`` or ``xpnet0``.  The guards
     only apply on a side where the token itself starts/ends with a word char.
     """
-    return _bounded(token, re.IGNORECASE if ignore_case else 0)
+    return _bounded(token)
 
 
 def domain_re(domain: str) -> re.Pattern[str]:

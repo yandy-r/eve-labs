@@ -348,10 +348,8 @@ class YesNoMenuTests(unittest.TestCase):
         self.assertEqual(u.menu({"a": "apply"}, default="a"), ("a", ""))
 
     def test_secret_getpass(self) -> None:
-        answers = iter(["one", "two", "same", "same"])
-        u, out, _ = make(getpass_fn=lambda p: next(answers))
-        self.assertEqual(u.secret("PSK", confirm=True), "same")
-        self.assertIn("differ", out.getvalue())
+        u, out, _ = make(getpass_fn=lambda p: "same")
+        self.assertEqual(u.secret("PSK"), "same")
         u.out(u.redactor.mask("the same value"))
         self.assertIn("the **** value", out.getvalue())
 
@@ -601,8 +599,8 @@ class DiffTests(unittest.TestCase):
         self.assertIn("\\x1b[2J\\r", joined)
 
     def test_long_line_cut(self) -> None:
-        lines = ui.unified_diff("a\n", "b" * 1000 + "\n", "x", max_line=50)
-        self.assertTrue(any(ln.endswith("…") and len(ln) == 50 for ln in lines))
+        lines = ui.unified_diff("a\n", "b" * 1000 + "\n", "x")
+        self.assertTrue(any(ln.endswith("…") and len(ln) == 300 for ln in lines))
 
     def test_redactor_masks_context(self) -> None:
         r = ui.Redactor(["s3cr3t-psk"])

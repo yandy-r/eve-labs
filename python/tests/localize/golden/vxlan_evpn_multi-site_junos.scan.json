@@ -768,24 +768,6 @@
       "172.31.255.28/30",
       "172.31.255.4/30",
       "172.31.255.8/30"
-    ],
-    "lookalikes": {
-      "INET-1240": {
-        "count": 4,
-        "values": [
-          "subif_name GigabitEthernet3.1240",
-          "subif_name GigabitEthernet5.1240",
-          "vlan_tag 1240"
-        ]
-      },
-      "INET-1242": {
-        "count": 4,
-        "values": [
-          "subif_name GigabitEthernet4.1242",
-          "subif_name GigabitEthernet5.1242",
-          "vlan_tag 1242"
-        ]
-      }
-    }
+    ]
   }
 }

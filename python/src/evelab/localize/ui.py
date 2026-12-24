@@ -83,22 +83,19 @@ _STATUS_COLOR = {
 class Redactor:
     """Masks known secret values. ``show=True`` disables masking.
 
-    Values shorter than ``min_len`` are not masked by value, because replacing a
+    Values shorter than 3 characters are not masked by value, because replacing a
     one- or two-character string everywhere would corrupt unrelated text; span
     based masking (:func:`diff_edits`) has no such limit.
     """
 
-    def __init__(
-        self, secrets: Iterable[str] = (), *, show: bool = False, min_len: int = 3
-    ) -> None:
+    def __init__(self, secrets: Iterable[str] = (), *, show: bool = False) -> None:
         self.show = show
-        self.min_len = min_len
         self._secrets: set[str] = set()
         self.add(*secrets)
 
     def add(self, *values: str) -> None:
         """Register more secret values."""
-        self._secrets.update(v for v in values if len(v) >= self.min_len)
+        self._secrets.update(v for v in values if len(v) >= 3)
 
     def mask(self, text: str) -> str:
         """Replace every known secret in ``text`` by ``****``."""
@@ -271,19 +268,17 @@ def unified_diff(
     after: str,
     label: str,
     *,
-    context: int = 3,
-    max_line: int = 300,
     redactor: Redactor | None = None,
     style: StyleFn = _plain,
 ) -> list[str]:
     """Unified diff of decoded text with one ``label`` header.
 
-    Lines are sanitised, long lines are cut at ``max_line`` characters, known
+    Lines are sanitised, long lines are cut at 300 characters, known
     secrets are masked and CR is shown as ``\\r``. Colours apply to the result.
     """
     a = before.split("\n")
     b = after.split("\n")
-    raw = list(difflib.unified_diff(a, b, label, label, n=context, lineterm=""))
+    raw = list(difflib.unified_diff(a, b, label, label, n=3, lineterm=""))
     if not raw:
         return []
     out: list[str] = []
@@ -301,8 +296,8 @@ def unified_diff(
         if redactor is not None:
             body = redactor.mask(body)
         body = sanitize(body.replace("\r", "\\r"))
-        if len(body) > max_line:
-            body = body[: max_line - 1] + "…"
+        if len(body) > 300:
+            body = body[:299] + "…"
         if line.startswith("-"):
             out.append(style(body, "red"))
         elif line.startswith("+"):
@@ -318,8 +313,6 @@ def diff_edits(
     label: str,
     *,
     show_secrets: bool = False,
-    context: int = 3,
-    max_line: int = 300,
     redactor: Redactor | None = None,
     style: StyleFn = _plain,
 ) -> list[str]:
@@ -357,8 +350,6 @@ def diff_edits(
         "".join(before),
         "".join(after),
         label,
-        context=context,
-        max_line=max_line,
         redactor=red,
         style=style,
     )
@@ -425,7 +416,7 @@ class UI(Console):
         return bool(lines)
 
     # -- input -------------------------------------------------------------
-    def secret(self, text: str, *, confirm: bool = False) -> str | None:
+    def secret(self, text: str) -> str | None:
         """Read a secret without echo (``getpass``). ``None`` when not interactive.
 
         Never reads from a non-interactive stdin; a missing secret is recorded
@@ -435,15 +426,9 @@ class UI(Console):
             self._unanswered(text, "secret needs an interactive console")
             return None
         reader = self._getpass or getpass.getpass
-        while True:
-            try:
-                first = reader(f"{text}: ")
-                if not confirm:
-                    break
-                if first == reader(f"{text} (again): "):
-                    break
-            except (KeyboardInterrupt, EOFError):
-                raise QuitRequested("interrupted") from None
-            self.out("   values differ, try again")
-        self.redactor.add(first)
-        return first
+        try:
+            value = reader(f"{text}: ")
+        except (KeyboardInterrupt, EOFError):
+            raise QuitRequested("interrupted") from None
+        self.redactor.add(value)
+        return value

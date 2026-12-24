@@ -129,8 +129,6 @@ class MinilabSegmentsTest(unittest.TestCase):
         self.assertEqual(external[0].confidence, Confidence.PROVEN)
         self.assertIn(500, self.a.protected_vlans["startup"])
         self.assertIn(99, self.a.protected_vlans["startup"])
-        looks = inventory.lookalikes(self.a.facts, s)
-        self.assertEqual({f.iface for f in looks}, {"et0/2.500"})
         self.assertIn(internal[0].id, inventory.protected_fact_ids(self.a.facts))
 
     def test_correlation_pass(self) -> None:

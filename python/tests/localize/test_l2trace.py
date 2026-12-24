@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest import mock
 
 from evelab.localize import stores
 from evelab.localize.discover import l2trace, topology
@@ -136,7 +137,8 @@ class TraceMinilabTest(unittest.TestCase):
         self.assertFalse(any(v == "30" for _k, v, _i, _u in got))
 
     def test_depth_cap(self) -> None:
-        tr = l2trace.trace_scope(self.d.topology, self.d.index, "startup", max_depth=0)
+        with mock.patch.object(l2trace, "MAX_DEPTH", 0):
+            tr = l2trace.trace_scope(self.d.topology, self.d.index, "startup")
         names = {self.a.nodes[e.node_id].name for e in tr.endpoints}
         self.assertNotIn("rtr1", names)
         self.assertIn("rtr4", names)

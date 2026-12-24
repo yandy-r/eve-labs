@@ -220,7 +220,6 @@ class Dialect(Protocol):
     def eve_to_config(self, eve_name: str) -> list[str]: ...
     def parse(self, ct: ConfigText) -> ParsedConfig: ...
     def render(self, fact: Fact, new: str, ctx: RenderCtx) -> list[TextEdit]: ...
-    def secret_spans(self, text: str) -> list[Span]: ...
 
 
 def make_fact_id(store: Store, node_id: str | None, start: int, kind: str) -> str:
@@ -777,10 +776,6 @@ class RuleDialect:
                     if m.start(group) < m.end(group):
                         spans.append(Span(m.start(group), m.end(group)))
         return sorted(set(spans), key=lambda s: (s.start, s.end))
-
-    def secret_spans(self, text: str) -> list[Span]:
-        """Spans of committed secrets (group ``s`` of each secret rule)."""
-        return self._secret_spans(self._layout(text))
 
     # ----------------------------------------------------------------- render
 

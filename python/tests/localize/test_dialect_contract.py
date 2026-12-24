@@ -61,7 +61,7 @@ What the harness proves per snippet
 * facts equal the expected list; every span reads back its value; ids are the
   documented sha1; line numbers are right; masks/lists are consistent;
 * parse is deterministic and the same for CRLF and for a missing final newline;
-* ``secret_spans`` agree with the ``secret`` facts;
+* ``secret`` facts are in range, sorted, disjoint and as expected;
 * no-op render is byte identical (no edits);
 * render(alt) then parse yields exactly the new value and nothing else changed;
 * the inverse render restores the original bytes (list ranges: vlan set);
@@ -247,10 +247,6 @@ def check_static(dialect: Dialect) -> list[str]:
             p.append(f"ParsedConfig.dialect {parsed.dialect!r} != {name!r}")
         if label == "empty" and parsed.facts:
             p.append("parse('') produced facts")
-        try:
-            dialect.secret_spans(text)
-        except Exception as exc:
-            p.append(f"secret_spans({label}) raised {type(exc).__name__}: {exc}")
     for node, text in ((None, ""), (None, "hostname x\n")):
         s = dialect.score(node, text)
         if not isinstance(s, int) or not 0 <= s <= 100:
@@ -506,7 +502,9 @@ def _check_secrets(
     dialect: Dialect, text: str, parsed: ParsedConfig, exp: dict[str, object]
 ) -> list[str]:
     p: list[str] = []
-    spans = dialect.secret_spans(text)
+    spans = sorted(
+        (f.span for f in parsed.facts if f.kind == "secret"), key=lambda s: s.start
+    )
     last = -1
     for s in spans:
         if not 0 <= s.start < s.end <= len(text):
@@ -518,11 +516,7 @@ def _check_secrets(
     if isinstance(want, list):
         got = [text[s.start : s.end] for s in spans]
         if got != want:
-            p.append(f"secret_spans read {got}, expected {want}")
-    fact_spans = {f.span for f in parsed.facts if f.kind == "secret"}
-    for s in spans:
-        if s not in fact_spans:
-            p.append(f"secret span {s} has no 'secret' fact")
+            p.append(f"secrets read {got}, expected {want}")
     for f in parsed.facts:
         if f.kind == "secret" and "secret" not in f.flags:
             p.append(f"secret fact {f.rule}@{f.line} lacks the 'secret' flag")
@@ -1149,7 +1143,6 @@ class TestRuleDialectParse(unittest.TestCase):
         (sec,) = self.facts("secret")
         self.assertEqual(sec.value, "$9$abcdef")
         self.assertEqual(sec.flags, frozenset({"secret"}))
-        self.assertEqual(self.d.secret_spans(TOY_TEXT), [sec.span])
 
     def test_flags_from_rule(self) -> None:
         (label,) = self.facts("label_ref")
