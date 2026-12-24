@@ -511,7 +511,7 @@ def _copy_id(
 
     The dest's id is only reused when it is not the source's id, not the id of
     another tracked lab (a plain copy of a peer) and not an id this run already
-    gave another copy (review fixes, apply-safety).
+    gave another copy.
     """
     dest_id = None
     if dest_lab.is_file():

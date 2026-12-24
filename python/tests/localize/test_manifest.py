@@ -416,7 +416,7 @@ class FindForTests(unittest.TestCase):
         self.assertFalse(m.matches_lab_id("0ca56f43-8e11-44ca-a007-a6dce53df987"))
 
 
-# generate() / check() are tested in test_manifest_check.py (T15).
+# generate() / check() are tested in test_manifest_check.py.
 
 
 if __name__ == "__main__":

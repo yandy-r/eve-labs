@@ -1,4 +1,4 @@
-"""Fallback dialect and shared helpers for the T11 dialects.
+"""Fallback dialect and shared helpers.
 
 ``generic`` is what ``pick`` returns when no dialect scores: it reports every
 IPv4 token (``ip_host``, with an adjacent mask), distinctive label-like tokens
@@ -7,7 +7,7 @@ produces tag facts.  Discovery upgrades facts that fall inside proven subnets
 to CORRELATED; nothing here is PROVEN.
 
 Label / ``pnetN`` tokens and the "every token inside a context region" rules
-come from ``_common`` (T10: ``ContextRule``, ``LABEL_TOKEN``, ``CLOUD_TOKEN``)
+come from ``_common`` (``ContextRule``, ``LABEL_TOKEN``, ``CLOUD_TOKEN``)
 so every dialect agrees on what a label word is.
 
 Shared helper used by ``junos``, ``linuxsh`` and ``vpcs``:

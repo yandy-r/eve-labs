@@ -1,8 +1,8 @@
 """Lab manifests: ``<stem>.localize.toml``.
 
-T4: the typed schema, the strict loader/validator, ``find_for`` and a serialiser
-(``to_dict`` / ``dumps``). T15: ``generate()`` (``discover --write`` / ``--update``)
-and ``check()`` (``localize-check``: counts, baseline, coverage, leaks, unpinned).
+Typed schema, strict loader/validator, ``find_for``, serialiser (``to_dict`` /
+``dumps``), ``generate()`` (``discover --write`` / ``--update``) and ``check()``
+(``localize-check``: counts, baseline, coverage, leaks, unpinned).
 
 Strictness: unknown keys, unknown references (a ``carries`` / ``legacy.segment`` /
 ``label_value.segment`` naming a segment that does not exist), duplicate segment keys

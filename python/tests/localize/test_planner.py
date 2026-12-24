@@ -1,4 +1,4 @@
-"""Planner: value maps, claims, precedence, conflicts, swaps, plan JSON (T18).
+"""Planner: value maps, claims, precedence, conflicts, swaps, plan JSON.
 
 Real labs are only read; anything that writes works on temp copies.
 """

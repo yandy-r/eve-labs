@@ -1,4 +1,4 @@
-"""Regression tests for the review findings on network labels (group "labels").
+"""Network label validation, propagation, and template tests.
 
 * labels are validated: strict charset + per-dialect field limits through the
   ``label_problem`` dialect hook (FortiOS ``alias`` <= 25, Cisco ``vlan name``
@@ -67,7 +67,7 @@ class TreeCase(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# finding 0: validation
+# validation
 # --------------------------------------------------------------------------- #
 
 
@@ -156,7 +156,7 @@ class LabelValidationTest(TreeCase):
 
 
 # --------------------------------------------------------------------------- #
-# finding 1: reversibility of text propagation
+# reversibility of text propagation
 # --------------------------------------------------------------------------- #
 
 
@@ -227,7 +227,7 @@ class LabelRevertTest(TreeCase):
 
 
 # --------------------------------------------------------------------------- #
-# finding 7: IOS-XE description label anywhere
+# IOS-XE description label anywhere
 # --------------------------------------------------------------------------- #
 
 
@@ -275,7 +275,7 @@ class IosDescriptionLabelTest(TreeCase):
 
 
 # --------------------------------------------------------------------------- #
-# findings 8 / 17: template-derived labels
+# template-derived labels
 # --------------------------------------------------------------------------- #
 
 

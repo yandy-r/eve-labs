@@ -1,4 +1,4 @@
-"""linuxsh + vpcs dialects (T11): real docker/VPCS configs and sidecars."""
+"""linuxsh + vpcs dialects: real docker/VPCS configs and sidecars."""
 
 from __future__ import annotations
 

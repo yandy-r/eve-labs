@@ -1,16 +1,16 @@
-"""Regression tests for the cli-extensibility review fixes (#25-#40).
+"""CLI and extensibility tests.
 
-* #25 review menu: edit ids listed (``i``), ``x`` takes a unique id prefix,
+* review menu: edit ids listed (``i``), ``x`` takes a unique id prefix,
   xml attribute diffs name the network and attribute;
-* #28 real-lab lists are derived from the tree;
-* #29 built-in dialect/scenario modules are auto-discovered;
-* #32 duplicate scenario ids raise SCENARIO_DUPLICATE (``override=True`` opts in);
-* #35 a localized bridge never makes the example profile stale;
-* #36 unknown ``--answers`` ids warn (error under ``--strict``);
-* #37 a relative ``--lab`` path resolves against ``--root``;
-* #38 ``check --all`` analyses each lab once; rule filter memoised per chain;
-* #39 an exception in ``applies()`` is a SCENARIO_FAILED finding;
-* #40 manifest ``[[rule]]`` tables apply to canvas textobjects.
+* real-lab lists are derived from the tree;
+* built-in dialect/scenario modules are auto-discovered;
+* duplicate scenario ids raise SCENARIO_DUPLICATE (``override=True`` opts in);
+* a localized bridge never makes the example profile stale;
+* unknown ``--answers`` ids warn (error under ``--strict``);
+* a relative ``--lab`` path resolves against ``--root``;
+* ``check --all`` analyses each lab once; rule filter memoised per chain;
+* an exception in ``applies()`` is a SCENARIO_FAILED finding;
+* manifest ``[[rule]]`` tables apply to canvas textobjects.
 
 Real labs are only read; every write goes to a temp tree (``--root``).
 """
@@ -107,7 +107,7 @@ class TreeCase(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# #25 review menu
+# review menu
 # --------------------------------------------------------------------------- #
 
 
@@ -153,7 +153,7 @@ class TestReviewMenu(TreeCase):
 
 
 # --------------------------------------------------------------------------- #
-# #28 / #29 / #30 discovery of labs and modules
+# discovery of labs and modules
 # --------------------------------------------------------------------------- #
 
 
@@ -207,7 +207,7 @@ class TestModuleDiscovery(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# #32 duplicate registrations
+# duplicate registrations
 # --------------------------------------------------------------------------- #
 
 
@@ -233,7 +233,7 @@ class TestDuplicates(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# #35 example profile after a bridge localization
+# example profile after a bridge localization
 # --------------------------------------------------------------------------- #
 
 
@@ -280,7 +280,7 @@ def _lab_and_manifest(path: Path):
 
 
 # --------------------------------------------------------------------------- #
-# #36 unknown answer ids
+# unknown answer ids
 # --------------------------------------------------------------------------- #
 
 
@@ -330,7 +330,7 @@ class TestUnknownAnswers(TreeCase):
 
 
 # --------------------------------------------------------------------------- #
-# #37 --lab relative to --root
+# --lab relative to --root
 # --------------------------------------------------------------------------- #
 
 
@@ -358,7 +358,7 @@ class TestLabResolution(TreeCase):
 
 
 # --------------------------------------------------------------------------- #
-# #38 performance
+# performance
 # --------------------------------------------------------------------------- #
 
 
@@ -435,7 +435,7 @@ def _ok(rule: PatternRule, chain: tuple) -> bool:
 
 
 # --------------------------------------------------------------------------- #
-# #39 applies() exceptions
+# applies() exceptions
 # --------------------------------------------------------------------------- #
 
 
@@ -468,7 +468,7 @@ class TestScenarioFailures(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# #40 manifest rules on textobjects
+# manifest rules on textobjects
 # --------------------------------------------------------------------------- #
 
 

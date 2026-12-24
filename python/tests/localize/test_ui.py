@@ -368,7 +368,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(ui.parse_selection("all", 3, selectable=sel), [0, 2])
         with self.assertRaisesRegex(ValueError, "not selectable"):
             ui.parse_selection("2", 3, selectable=sel)
-        # a range skips non-selectable rows (review fix: the prompt's own example)
+        # a range skips non-selectable rows
         self.assertEqual(ui.parse_selection("1-3", 3, selectable=sel), [0, 2])
         with self.assertRaisesRegex(ValueError, "nothing selectable"):
             ui.parse_selection("2-3", 3, selectable=[True, False, False])

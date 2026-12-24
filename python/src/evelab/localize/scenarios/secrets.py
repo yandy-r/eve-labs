@@ -12,7 +12,7 @@ type marker would not load. Claims are flagged ``secret`` (redacted in prompts,
 diffs and plan JSON) and no message of this module contains a secret value.
 Scenario-exact secret answers (``azure_s2s`` PSK) win over placeholders.
 
-Review fixes: the history note is generic ("rotate it wherever it is used"); the
+The history note is generic ("rotate it wherever it is used"); the
 Azure VPN gateway is named only when the lab carries the ``azure_s2s`` scenario.
 ``psk`` is offered only when cleartext pre-shared keys exist (choices ``none`` /
 ``psk`` / ``all`` otherwise ``none`` / ``all``).

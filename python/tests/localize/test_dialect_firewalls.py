@@ -1,4 +1,4 @@
-"""ASA / FortiOS / F5 tmsh dialects (T10): real-lab facts, stanza deletion,
+"""ASA / FortiOS / F5 tmsh dialects: real-lab facts, stanza deletion,
 host-name services, context rules.  Snippet contracts run through
 ``test_dialect_contract`` (``fixtures/snippets/{asa,fortios,f5tmsh}``)."""
 

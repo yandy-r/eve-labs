@@ -1,4 +1,4 @@
-"""Committed real-lab manifests (T20) and manifest ``[[rule]]`` wiring.
+"""Committed real-lab manifests and manifest ``[[rule]]`` wiring.
 
 * every real lab with cloud networks has a ``<stem>.localize.toml`` that loads,
   pins the analysis and checks clean under ``--strict`` rules (no error, no warn);
@@ -28,7 +28,7 @@ from evelab.localize.model import ConfigText, Store
 from .disco import NO_CLOUD, SDWAN, real_path
 from .labfiles import REPO, cloud_lab_stems, read_real, real_lab_paths
 
-WITH_CLOUDS = cloud_lab_stems()  # derived from the tree (review fix #28)
+WITH_CLOUDS = cloud_lab_stems()  # derived from the tree
 
 
 def _has_clouds(path: Path) -> bool:

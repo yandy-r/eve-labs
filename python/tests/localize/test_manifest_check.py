@@ -1,4 +1,4 @@
-"""T15: manifest.generate() / manifest.check() on minilabs and the real labs.
+"""manifest.generate() / manifest.check() on minilabs and the real labs.
 
 Real labs are only read; leak injection works on a temp copy of a minilab.
 """
@@ -324,7 +324,7 @@ class TestRealLabs(unittest.TestCase):
                 _, _, a, _, m, pinned = got
                 self.assertTrue(pinned.pinned)
                 # LEAK warnings are real gaps (NAT / ACL / comments) for the
-                # author to resolve in T20; nothing else may be reported.
+                # author to resolve; nothing else may be reported.
                 self.assertEqual(
                     set(_codes(M.check(pinned, m))) - {"LEAK"}, set(), path.stem
                 )

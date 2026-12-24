@@ -1,4 +1,4 @@
-"""eve_html + generic dialects and the shared T11 helpers."""
+"""eve_html + generic dialects and shared helpers."""
 
 from __future__ import annotations
 

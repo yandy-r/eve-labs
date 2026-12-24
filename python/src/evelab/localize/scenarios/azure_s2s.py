@@ -22,7 +22,7 @@ Every claim is scenario-exact (overrides the protected inventory, which holds th
 169.254 transfer nets) and limited to the scenario node, except the local ASN,
 which changes lab-wide (other nodes peer with it).
 
-Review fixes: the local ASN must differ from the (answered or discovered) Azure
+The local ASN must differ from the (answered or discovered) Azure
 ASN, and the Azure ASN from the local ASN, both at the prompt and in ``plan()``
 (``AZURE_ASN_EQUAL`` blocker: equal ASNs turn the eBGP session into iBGP, which
 Azure rejects). Azure-reserved ASNs are refused for both, except that the Azure

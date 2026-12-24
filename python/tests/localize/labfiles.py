@@ -51,7 +51,7 @@ def has_clouds(path: Path) -> bool:
 @cache
 def cloud_lab_stems() -> tuple[str, ...]:
     """Stems of the tracked real labs WITH cloud networks (derived from the tree,
-    so a new lab is covered without editing a list; review fix #28)."""
+    so a new lab is covered without editing a list)."""
     return tuple(p.stem for p in real_lab_paths() if has_clouds(p))
 
 
