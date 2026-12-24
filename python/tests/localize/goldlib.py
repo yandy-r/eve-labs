@@ -25,7 +25,6 @@ from evelab.common.textutil import VlanList
 from evelab.common.unl import RawLab
 from evelab.localize import cli, manifest
 from evelab.localize.discover import analyse
-from evelab.localize.discover.inventory import lookalikes
 from evelab.localize.model import Analysis
 
 from .labfiles import REPO, real_lab_paths
@@ -120,15 +119,7 @@ class Tree:
 
 
 def protected_doc(a: Analysis) -> dict[str, Any]:
-    """Protected inventory + per-segment look-alikes (stable, JSON-ready)."""
-    looks: dict[str, Any] = {}
-    for seg in a.segments:
-        facts = lookalikes(a.facts, seg)
-        if facts:
-            looks[seg.key] = {
-                "count": len(facts),
-                "values": sorted({f"{f.kind} {f.value}" for f in facts}),
-            }
+    """Protected inventory (stable, JSON-ready)."""
     return {
         "vlans": {
             scope: VlanList.from_vlans(v).render()
@@ -136,7 +127,6 @@ def protected_doc(a: Analysis) -> dict[str, Any]:
             if v
         },
         "prefixes": sorted(str(p) for p in a.protected_prefixes),
-        "lookalikes": looks,
     }
 
 

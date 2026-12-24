@@ -401,7 +401,9 @@ class TestIosSpecifics(unittest.TestCase):
             "vxlan_evpn_multi-site_with_backbone", "cs:vxlan-dmvpn-backbone", "c8kv-30"
         )
         d = dialects.get("iosxe")
-        values = {text[s.start : s.end] for s in d.secret_spans(text)}
+        values = {
+            f.value for f in d.parse(make_ct(text, "iosxe")).facts if f.kind == "secret"
+        }
         self.assertEqual(values, {"admin123", "C1sco123!", "C1sco123", "NETBRAIN"})
 
 

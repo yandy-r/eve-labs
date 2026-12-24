@@ -13,7 +13,7 @@ For every cloud network the BFS starts at each cabled port with the state
   carrying it (access -> peer receives untagged, trunk -> tagged) and ends at an
   addressed SVI ``Vlan v`` on the switch itself.
 * bridge networks are crossed to every peer; reaching another cloud records a
-  ``cloud_link`` and stops.  Depth (bridge hops) is capped at ``max_depth``.
+  ``cloud_link`` and stops.  Depth (bridge hops) is capped at ``MAX_DEPTH``.
 
 ``Endpoint.tag`` is the VLAN **on the cloud wire** (``"untagged"``, an int, or
 ``"unknown"``).  Each switch VLAN proven equal to a wire tag is recorded as a
@@ -135,13 +135,10 @@ def _allowed(cfg: NodeConfig, trunk_vlans: VlanList | None) -> set[int]:
 
 
 class _Tracer:
-    def __init__(
-        self, topo: Topology, index: ConfigIndex, scope: str, max_depth: int
-    ) -> None:
+    def __init__(self, topo: Topology, index: ConfigIndex, scope: str) -> None:
         self.topo = topo
         self.index = index
         self.scope = scope
-        self.max_depth = max_depth
         self.res = TraceResult(scope)
         self.queue: deque[_Item] = deque()
         self.seen_ports: set[tuple[str, str, str, Incoming]] = set()
@@ -337,13 +334,13 @@ class _Tracer:
                 if port.network_id != it.cloud:
                     self.res.cloud_links.append((it.cloud, port.network_id, wire))
                 continue
-            if it.depth + 1 > self.max_depth:
+            if it.depth + 1 > MAX_DEPTH:
                 self.res.findings.append(
                     Finding(
                         "TRACE_DEPTH",
                         "info",
                         f"L2 trace from cloud {it.cloud} stopped at depth "
-                        f"{self.max_depth} ({self.name(it.node_id)} {eve})",
+                        f"{MAX_DEPTH} ({self.name(it.node_id)} {eve})",
                         [f"node:{it.node_id}"],
                     )
                 )
@@ -369,18 +366,14 @@ class _Tracer:
             )
 
 
-def trace_scope(
-    topo: Topology, index: ConfigIndex, scope: str, max_depth: int = MAX_DEPTH
-) -> TraceResult:
+def trace_scope(topo: Topology, index: ConfigIndex, scope: str) -> TraceResult:
     """Trace every cloud of ``topo`` with the configs of ``scope``."""
-    return _Tracer(topo, index, scope, max_depth).run()
+    return _Tracer(topo, index, scope).run()
 
 
-def trace_all(
-    topo: Topology, index: ConfigIndex, max_depth: int = MAX_DEPTH
-) -> dict[str, TraceResult]:
+def trace_all(topo: Topology, index: ConfigIndex) -> dict[str, TraceResult]:
     """One :class:`TraceResult` per scope (``startup`` + every configset)."""
-    return {s: trace_scope(topo, index, s, max_depth) for s in topo.scopes}
+    return {s: trace_scope(topo, index, s) for s in topo.scopes}
 
 
 # ----------------------------------------------------------- VLAN-domain rule

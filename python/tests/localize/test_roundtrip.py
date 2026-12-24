@@ -29,7 +29,7 @@ from ipaddress import IPv4Address
 
 from evelab.common.textutil import find_ipv4
 from evelab.localize import apply, manifest, profile
-from evelab.localize.discover.inventory import lookalikes
+from evelab.localize.discover.inventory import TAG_FACT_KINDS, protected_fact_ids
 from evelab.localize.model import Analysis, Fact
 from evelab.localize.scenarios.base import current_bridge
 
@@ -115,9 +115,9 @@ class RoundTripCase(unittest.TestCase):
         pb, pa = protected_doc(base), protected_doc(loc)
         self.assertEqual(pb["vlans"], pa["vlans"])
         self.assertEqual(pb["prefixes"], pa["prefixes"])
-        for seg in base.segments:
-            looks = fact_keys(lookalikes(base.facts, seg))
-            self.assertLessEqual(looks, fact_keys(loc.facts.values()), seg.key)
+        protected = (base.facts[i] for i in protected_fact_ids(base.facts))
+        kept = fact_keys(f for f in protected if f.kind in TAG_FACT_KINDS)
+        self.assertLessEqual(kept, fact_keys(loc.facts.values()), stem)
 
         # 3. the site B values are in place, no baseline external value is left
         self.assert_site_b(stem, loc, prof)

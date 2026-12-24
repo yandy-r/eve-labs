@@ -16,7 +16,6 @@
   ],
   "protected": {
     "vlans": {},
-    "prefixes": [],
-    "lookalikes": {}
+    "prefixes": []
   }
 }

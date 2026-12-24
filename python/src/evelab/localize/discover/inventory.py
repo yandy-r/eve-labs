@@ -7,8 +7,7 @@
 * ``protected_prefixes``: networks of unattributed ``ip/len`` host facts (not inside
   an external scheme subnet) plus the manifest ``protect`` list.
 
-The planner uses :func:`protected_fact_ids` to hard-block edits on protected facts
-and :func:`lookalikes` for the "1240 appears 8x on internal links" list.
+The planner uses :func:`protected_fact_ids` to hard-block edits on protected facts.
 """
 
 from __future__ import annotations
@@ -26,7 +25,6 @@ __all__ = [
     "RESERVED_VLANS",
     "Inventory",
     "build",
-    "lookalikes",
     "protected_fact_ids",
 ]
 
@@ -121,15 +119,3 @@ def protected_fact_ids(facts: Mapping[str, Fact]) -> set[str]:
         for f in facts.values()
         if f.segment is None and f.kind in PROTECTABLE_KINDS
     }
-
-
-def lookalikes(facts: Mapping[str, Fact], segment: Segment) -> list[Fact]:
-    """Protected facts with one of ``segment``'s tags or an address in its subnets."""
-    tags = {s.tag for s in segment.schemes if isinstance(s.tag, int)}
-    out: list[Fact] = []
-    for f in facts.values():
-        if f.segment is not None:
-            continue
-        if f.kind in TAG_FACT_KINDS and fact_vlans(f) & tags:
-            out.append(f)
-    return out
