@@ -66,7 +66,8 @@ Commit from the host after changing labs in the UI:
 cd /opt/unetlab/labs && git add -A && git commit -m "..." && git push
 ```
 
-Ignored: the code-search `index`, `.updated` marker, lock/temp files.
+Ignored: the code-search `index`, `.updated` marker, lab thumbnails (`*.unl.jpeg.*`, `*.unl.png.*`),
+lock/temp files.
 
 ## Host maintenance (after git pull/push)
 

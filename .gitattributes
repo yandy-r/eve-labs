@@ -1,9 +1,4 @@
 *.unl text eol=lf diff
-*.unl.jpeg.* binary
-*.unl.png.* binary
-*.png binary
-*.jpg binary
-*.jpeg binary
 # Test fixtures must stay byte-exact (CRLF sidecars, raw .unl bytes)
 python/tests/localize/fixtures/** -text
 python/tests/localize/golden/** -text
