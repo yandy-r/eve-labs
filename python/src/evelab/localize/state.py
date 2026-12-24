@@ -136,7 +136,7 @@ def _baseline_text_labels(
 def _baseline_of(prev: Mapping[str, Any], current: dict[str, Any]) -> dict[str, Any]:
     """The recorded original baseline; ``current`` only for a lab not yet
     localized - a localized lab without one (old state) stays unknown rather
-    than recording localized values as the baseline (review fixes)."""
+    than recording localized values as the baseline."""
     if prev.get("baseline"):
         return dict(prev["baseline"])
     return {} if prev.get("localized") else current

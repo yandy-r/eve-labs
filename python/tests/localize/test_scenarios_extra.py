@@ -1,4 +1,4 @@
-"""Extra scenarios: services, site_routes, bgp_upstream, azure_s2s, secrets (T17).
+"""Extra scenarios: services, site_routes, bgp_upstream, azure_s2s, secrets.
 
 Real labs are only read (cached discoveries); every test that writes works on a
 temp copy (``copy_real``). Secret values are never printed: assertions compare

@@ -50,7 +50,7 @@ class TestGoldenDiscovery(unittest.TestCase):
         cls.docs = golden_docs(cls.tree)
 
     def test_all_labs_have_goldens(self) -> None:
-        # The lab list comes from the tree (review fix #28): a new lab without
+        # The lab list comes from the tree: a new lab without
         # goldens is skipped with a message naming the files to add.
         self.assertEqual(set(self.docs), set(real_stems()))
         self.assertGreaterEqual(len(self.docs), 9)

@@ -1,4 +1,4 @@
-"""Regression tests for the services-maps review fixes.
+"""Service maps, azure_s2s, and secrets tests.
 
 * [map.*] swaps and chains survive the post-write re-scan (no VALIDATION_RESCAN).
 * service values inside the protected inventory (internal loopbacks, manifest
@@ -53,7 +53,7 @@ def qmap(questions: list) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# finding 4: [map.*] swap / chain vs the re-scan
+# [map.*] swap / chain vs the re-scan
 
 
 SWAP = """schema = 1
@@ -108,7 +108,7 @@ class SwapApplyTest(TreeCase):
 
 
 # --------------------------------------------------------------------------- #
-# findings 6 + 19: internal service values
+# internal service values
 
 
 class InternalServicesTest(unittest.TestCase):
@@ -147,7 +147,7 @@ class InternalServicesTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# finding 24: per-kind prompt validation
+# per-kind prompt validation
 
 
 class ServiceValidationTest(unittest.TestCase):
@@ -185,7 +185,7 @@ class ServiceValidationTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# finding 22: azure ASN collision / private gateway
+# azure ASN collision / private gateway
 
 
 def azure_answers(a: Analysis, **options: object) -> Profile:
@@ -227,7 +227,7 @@ class AzureAsnTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# finding 26: secrets copy / choices and picker ranges
+# secrets copy / choices and picker ranges
 
 
 class SecretsCopyTest(unittest.TestCase):

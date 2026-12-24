@@ -1,4 +1,4 @@
-"""Cisco dialects (T9): ios, iosxe, nxos.
+"""Cisco dialects: ios, iosxe, nxos.
 
 The generic contract (``test_dialect_contract``) already runs every snippet in
 ``fixtures/snippets/{ios,iosxe,nxos}``.  This module adds:

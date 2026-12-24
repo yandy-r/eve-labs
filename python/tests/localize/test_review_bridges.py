@@ -1,11 +1,10 @@
-"""Regression tests for the "bridges" review fixes.
+"""Bridge, carrier-split, hostenv, and copy-mode tests.
 
-* CARRIER_SPLIT: a trunk and the segments it carries on different bridges
-  (findings 5 and 18).
+* CARRIER_SPLIT: a trunk and the segments it carries on different bridges.
 * hostenv: carrier/operstate, host bridges in the choices, warnings for missing
-  or link-less target bridges (finding 23).
-* Manifest ``baseline.bridge``: revert without state.json, ``check`` (finding 34).
-* Copy mode: source owner on created files/dirs, ``--fix-perms`` (finding 14).
+  or link-less target bridges.
+* Manifest ``baseline.bridge``: revert without state.json, ``check``.
+* Copy mode: source owner on created files/dirs, ``--fix-perms``.
 """
 
 from __future__ import annotations
@@ -53,7 +52,7 @@ class CarrierSplitTest(unittest.TestCase):
         self.a = analyse(RawLab.read(minilab_path("l2lab")))
 
     def test_carried_split_unanswered_trunk_is_conflict(self) -> None:
-        # finding 18: carried segments to two bridges, trunk silently kept
+        # carried segments to two bridges, trunk silently kept
         ans = _answers(
             self.a, **{"EXT-MGMT": {"bridge": "pnet2"}, "SRV-NET": {"bridge": "pnet3"}}
         )
@@ -65,7 +64,7 @@ class CarrierSplitTest(unittest.TestCase):
         self.assertTrue(planner.build_plan(self.a, ans).blocked)
 
     def test_explicit_trunk_on_other_bridge_warns(self) -> None:
-        # finding 5: answers taken literally, but the split L2 domain is reported
+        # answers taken literally, but the split L2 domain is reported
         ans = _answers(
             self.a, **{"TRUNK": {"bridge": "pnet3"}, "EXT-MGMT": {"bridge": "pnet5"}}
         )

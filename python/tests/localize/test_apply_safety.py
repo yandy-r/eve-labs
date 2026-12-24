@@ -1,6 +1,6 @@
-"""Regression tests for the apply-safety review fixes (apply.py, cli.py).
+"""Apply-safety tests (apply.py, cli.py).
 
-Each test reproduces one confirmed review finding on temp copies only: minilab
+Each test runs on temp copies only: minilab
 copies (via :class:`Env`) or a repo-like temp tree of real labs (via ``Tree``).
 """
 
@@ -29,7 +29,7 @@ def _files(d: Path) -> dict[Path, bytes]:
 
 
 class ShaRecheckTest(unittest.TestCase):
-    """Finding 9: a save during validation must not be overwritten."""
+    """A save during validation must not be overwritten."""
 
     def test_save_during_validation_is_refused(self) -> None:
         env = Env(self)
@@ -104,7 +104,7 @@ class ShaRecheckTest(unittest.TestCase):
 
 
 class CopyModeSafetyTest(unittest.TestCase):
-    """Findings 10, 11 and 16: --out must never hit the source or collide."""
+    """--out must never hit the source or collide."""
 
     def test_out_is_source_dir_blocked(self) -> None:
         env = Env(self)
@@ -190,7 +190,7 @@ class CopyModeSafetyTest(unittest.TestCase):
 
 
 class PerLabJournalTest(unittest.TestCase):
-    """Finding 12: labs written before an interrupt stay journaled/undoable."""
+    """Labs written before an interrupt stay journaled/undoable."""
 
     def test_interrupt_on_second_lab_keeps_first_undoable(self) -> None:
         a, b = Env(self), Env(self, "crlf_sidecar")
@@ -237,7 +237,7 @@ class PerLabJournalTest(unittest.TestCase):
 
 
 class StateMergeTest(unittest.TestCase):
-    """Findings 13/33 (engine side): baseline keys survive a later apply."""
+    """Engine side: baseline keys survive a later apply."""
 
     def test_baseline_kept_when_caller_does_not_recompute_it(self) -> None:
         env = Env(self)
@@ -259,7 +259,7 @@ class StateMergeTest(unittest.TestCase):
 
 
 class SavedPlanRevertTest(unittest.TestCase):
-    """Findings 13/33 (CLI): apply --plan records a baseline revert can use."""
+    """CLI: apply --plan records a baseline revert can use."""
 
     def setUp(self) -> None:
         self.t = Tree(AZURE)
@@ -292,7 +292,7 @@ class SavedPlanRevertTest(unittest.TestCase):
 
 
 class RelativeBackupDirTest(unittest.TestCase):
-    """Finding 15: a relative --backup-dir is journaled absolute."""
+    """A relative --backup-dir is journaled absolute."""
 
     def test_undo_from_another_cwd(self) -> None:
         env = Env(self)
@@ -318,7 +318,7 @@ class RelativeBackupDirTest(unittest.TestCase):
 
 
 class PythonVersionGuardTest(unittest.TestCase):
-    """Finding 41: old Pythons get a clear message, not an ImportError."""
+    """Old Pythons get a clear message, not an ImportError."""
 
     def test_guard_runs_before_evelab_import(self) -> None:
         shim = str(SCRIPTS / "eve-localize")

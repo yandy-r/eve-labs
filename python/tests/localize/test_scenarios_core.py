@@ -1,4 +1,4 @@
-"""Core scenarios: registry, param kinds, question relevance, labels (T16)."""
+"""Core scenarios: registry, param kinds, question relevance, labels."""
 
 from __future__ import annotations
 

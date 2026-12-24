@@ -2,11 +2,10 @@
 
 Two things live here:
 
-1. **The reusable contract harness** that every dialect task (T9 ios/iosxe/nxos,
-   T10 asa/fortios/f5tmsh, T11 junos/linuxsh/vpcs/eve_html/generic) runs its
-   dialects through.  It is *automatic*: for every registered dialect a test
-   class ``Contract_<name>`` is generated below, and it picks up
-   ``fixtures/snippets/<name>/*.txt`` + ``*.facts.json``.  To add a dialect, add
+1. **The reusable contract harness** that every dialect runs through.  It is
+   *automatic*: for every registered dialect a test class ``Contract_<name>`` is
+   generated below, and it picks up ``fixtures/snippets/<name>/*.txt`` +
+   ``*.facts.json``.  To add a dialect, add
    snippets; no test code is needed.  For a dedicated test module::
 
        from tests.localize.test_dialect_contract import DialectContractMixin

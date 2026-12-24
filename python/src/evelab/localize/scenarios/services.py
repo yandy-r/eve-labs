@@ -20,14 +20,14 @@ value (``""``) drops the domain from search lists (token plus its separating
 blank); it is refused for ``domain-name`` statements, DNS/NTP servers and probe
 targets, and for the last entry of a list (``SERVICE_DROP_REFUSED`` warning).
 
-Internal values (review fixes): an IPv4 service value inside the protected
+Internal values: an IPv4 service value inside the protected
 inventory (``Analysis.protected_prefixes``: unattributed interface/loopback
 networks plus the manifest ``protect`` list) is a lab-internal server, not a site
 setting. No question is asked for it, and a ``[map.<kind>]`` entry for it (answers
 file or profile) is refused with a ``SERVICE_INTERNAL`` warning (left unchanged;
 a warning, not a blocker, because profile maps are shared by every lab).
 
-Prompt validation (review fixes): a host answer must be an IPv4 address when any
+Prompt validation: a host answer must be an IPv4 address when any
 targeted fact's dialect cannot render host names (no ``HostnameServiceMixin``), so
 the prompt refuses what the dialect would later reject with ``BAD_VALUE``.
 """

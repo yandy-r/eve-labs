@@ -39,7 +39,7 @@ from .labfiles import cloud_lab_stems, no_cloud_lab_stems
 SERVICE_KINDS = frozenset(
     {"dns_server", "ntp_server", "probe_target", "domain", "search_list", "log_server"}
 )
-# Derived from the tree (review fix #28): every tracked lab is covered without
+# Derived from the tree: every tracked lab is covered without
 # editing a list here.  A lab without ``golden/<stem>.answers.toml`` is skipped
 # with a message naming the file to add (README "Onboarding a new lab", step 5).
 NO_CLOUD = no_cloud_lab_stems()

@@ -1,4 +1,4 @@
-"""Junos dialect (T11): real vJunos configs, brace/set interfaces, rules."""
+"""Junos dialect: real vJunos configs, brace/set interfaces, rules."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Review fixes, group l3-validation (findings 2, 3, 20, 21).
+"""L3 validation tests.
 
 * profile / TOML answers run through the prompt validators (``BAD_ANSWER``);
   a gateway equal to a mapped host address is rejected;
@@ -58,9 +58,6 @@ class PinnedCase(TreeCase):
                 shutil.copyfile(src, dest.with_suffix(".localize.toml"))
 
 
-# --------------------------------------------------------------- finding 2
-
-
 class AnsweredValuesValidatedTest(PinnedCase):
     labs = (SDWAN,)
 
@@ -113,9 +110,6 @@ class GatewayHostCollisionTest(unittest.TestCase):
         self.assertIsNotNone(err)
         self.assertIn("10.100.241.11", err or "")
         self.assertIsNone(apply_answer(prof, q, "10.200.255.253"))
-
-
-# -------------------------------------------------------------- finding 20
 
 
 class OverlapAndSplitAtQuestionTimeTest(unittest.TestCase):
@@ -197,9 +191,6 @@ def _until_revise(out: str) -> str:
     return "y\n" + "\n" * max(0, prompts - 1)
 
 
-# -------------------------------------------------------------- finding 21
-
-
 class GatewayDefaultAfterSubnetChangeTest(unittest.TestCase):
     def test_default_gateway_helper(self) -> None:
         old = NET("10.100.240.0/20")
@@ -234,9 +225,6 @@ class GatewayDefaultAfterSubnetChangeTest(unittest.TestCase):
         self.assertEqual(q.default, "192.168.10.254")
         self.assertEqual(q.default_source, "same offset from top")
         self.assertIsNone(q.validate(q.default or "", prof))
-
-
-# --------------------------------------------------------------- finding 3
 
 
 class WildcardMaskTest(unittest.TestCase):
@@ -300,7 +288,7 @@ def _inject_acl(lab: Path) -> None:
     """Add an extended ACL on the INET-201 subnet to c8kv-75 (temp copy only).
 
     The lab itself lost its ``permit ip any 10.100.201.0 0.0.0.255`` ACL in the
-    per-provider VRF rework (32d9b62); the finding's scenario is rebuilt here.
+    per-provider VRF rework (32d9b62); rebuild that ACL here.
     """
     raw = lab.read_text(encoding="utf-8")
 
