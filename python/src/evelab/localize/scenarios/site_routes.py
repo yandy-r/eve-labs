@@ -118,10 +118,7 @@ def _stanza(a: Analysis, f: Fact, text: str) -> Span | None:
     d = text_index(a).dialect(f.store, f.node_id)
     if not getattr(d, "supports_stanza_delete", False):
         return None
-    try:
-        return d.stanza_span(f, text)  # type: ignore[no-any-return]
-    except Exception:  # noqa: BLE001 - dialect hook failure = no stanza
-        return None
+    return d.stanza_span(f, text)  # type: ignore[no-any-return]
 
 
 def site_routes(a: Analysis) -> dict[str, list[SiteRoute]]:

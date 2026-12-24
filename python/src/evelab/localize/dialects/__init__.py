@@ -11,11 +11,9 @@ Selection (``pick``) uses template, image and content only, never the node name.
 
 from __future__ import annotations
 
-import importlib
-import pkgutil
-
 from ..errors import LocalizeError
 from ..model import Node
+from ..registry import check_duplicate, discover_modules, import_modules
 from .base import (
     Dialect,
     IfaceInfo,
@@ -49,33 +47,10 @@ REGISTRY: dict[str, Dialect] = {}
 HELPER_MODULES = frozenset({"base", "blocks"})
 
 
-def _discover_modules() -> tuple[str, ...]:
-    """Dialect modules in this package directory (auto-discovered, sorted).
-
-    Every ``dialects/<name>.py`` that is not private (``_name``) and not a
-    helper in ``HELPER_MODULES`` is imported by ``load_builtin``; a new
-    in-tree dialect needs no registry edit.
-    """
-    return tuple(
-        sorted(
-            m.name
-            for m in pkgutil.iter_modules(__path__)
-            if not m.ispkg
-            and not m.name.startswith("_")
-            and m.name not in HELPER_MODULES
-        )
-    )
-
-
-BUILTIN_MODULES = _discover_modules()
+BUILTIN_MODULES = discover_modules(__path__, HELPER_MODULES)
 FALLBACK = "generic"
 
 _loaded = False
-
-
-def _origin(obj: object) -> tuple[str, str]:
-    cls = obj if isinstance(obj, type) else type(obj)
-    return cls.__module__, cls.__qualname__
 
 
 def register(cls: type[Dialect]) -> type[Dialect]:
@@ -87,13 +62,7 @@ def register(cls: type[Dialect]) -> type[Dialect]:
     name = getattr(cls, "name", "")
     if not isinstance(name, str) or not name:
         raise LocalizeError(f"{cls!r} has no dialect name", code="DIALECT_INVALID")
-    existing = REGISTRY.get(name)
-    if existing is not None and _origin(existing) != _origin(cls):
-        mod, qual = _origin(existing)
-        raise LocalizeError(
-            f"dialect {name!r} is already registered by {mod}.{qual}",
-            code="DIALECT_DUPLICATE",
-        )
+    check_duplicate(REGISTRY.get(name), cls, f"dialect {name!r}", "DIALECT_DUPLICATE")
     REGISTRY[name] = cls()
     return cls
 
@@ -122,13 +91,7 @@ def load_builtin() -> None:
     if _loaded:
         return
     _loaded = True
-    for mod in BUILTIN_MODULES:
-        full = f"{__name__}.{mod}"
-        try:
-            importlib.import_module(full)
-        except ModuleNotFoundError as exc:
-            if exc.name != full:  # a real missing import inside the module
-                raise
+    import_modules(__name__, BUILTIN_MODULES)
 
 
 def pick(node: Node | None, text: str, override: str | None = None) -> Dialect:

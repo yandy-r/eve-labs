@@ -73,10 +73,7 @@ def _fact_tags(f: Fact) -> set[int]:
         num = m.group(2)
         tail = num.rsplit(".", 1)[-1] if f.kind == "subif_name" else num
         return {int(tail)} if tail.isdigit() else set()
-    try:
-        return set(fact_vlans(f))
-    except Exception:  # noqa: BLE001 - foreign fact parser: no VLANs
-        return set()
+    return set(fact_vlans(f))
 
 
 def tag_question_needed(a: Analysis, seg_key: str) -> int | None:
