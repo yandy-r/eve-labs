@@ -8,11 +8,9 @@ kind registry from :mod:`.base`.
 
 from __future__ import annotations
 
-import importlib
-import pkgutil
 from typing import TypeVar
 
-from ..errors import LocalizeError
+from ..registry import check_duplicate, discover_modules, import_modules
 from .base import (
     PARAM_KINDS,
     Answers,
@@ -53,55 +51,23 @@ SCENARIOS: dict[str, Scenario] = {}
 HELPER_MODULES = frozenset({"base", "extra_common"})
 
 
-def _discover_modules() -> tuple[str, ...]:
-    """Scenario modules in this package directory (auto-discovered, sorted).
-
-    Every ``scenarios/<name>.py`` that is not private (``_name``) and not in
-    ``HELPER_MODULES`` is imported by :func:`load_builtin`, so a new in-tree
-    scenario needs no registry edit.  Import order does not
-    matter: :func:`ordered` sorts by ``order`` then id.
-    """
-    return tuple(
-        sorted(
-            m.name
-            for m in pkgutil.iter_modules(__path__)
-            if not m.ispkg
-            and not m.name.startswith("_")
-            and m.name not in HELPER_MODULES
-        )
-    )
-
-
-BUILTIN_MODULES: tuple[str, ...] = _discover_modules()
+# Import order does not matter: ``ordered`` sorts by ``order`` then id.
+BUILTIN_MODULES: tuple[str, ...] = discover_modules(__path__, HELPER_MODULES)
 
 T = TypeVar("T")
 
 
-def _origin(obj: object) -> tuple[str, str]:
-    cls = obj if isinstance(obj, type) else type(obj)
-    return cls.__module__, cls.__qualname__
-
-
-def register_scenario(obj: T, *, override: bool = False) -> T:
+def register_scenario(obj: T) -> T:
     """Register a scenario class (instantiated with no arguments) or instance.
 
     Re-registering the same class (module reload) replaces the entry; a
-    *different* class under an existing id raises ``SCENARIO_DUPLICATE``
-    unless ``override=True`` (a plugin deliberately replacing a built-in;
-    use ``register_scenario(Cls, override=True)`` or
-    ``functools.partial(register_scenario, override=True)`` as decorator).
+    *different* class under an existing id raises ``SCENARIO_DUPLICATE``.
     """
     inst = obj() if isinstance(obj, type) else obj
     sid = getattr(inst, "id", None)
     if not sid:
         raise ValueError(f"scenario {obj!r} has no id")
-    existing = SCENARIOS.get(sid)
-    if existing is not None and not override and _origin(existing) != _origin(inst):
-        mod, qual = _origin(existing)
-        raise LocalizeError(
-            f"scenario {sid!r} is already registered by {mod}.{qual}",
-            code="SCENARIO_DUPLICATE",
-        )
+    check_duplicate(SCENARIOS.get(sid), inst, f"scenario {sid!r}", "SCENARIO_DUPLICATE")
     SCENARIOS[sid] = inst  # type: ignore[assignment]
     return obj
 
@@ -110,16 +76,10 @@ _loaded = False
 
 
 def load_builtin() -> dict[str, Scenario]:
-    """Import every built-in scenario module (missing optional modules are skipped)."""
+    """Import every built-in scenario module, once."""
     global _loaded
     if not _loaded:
-        for name in BUILTIN_MODULES:
-            full = f"{__name__}.{name}"
-            try:
-                importlib.import_module(full)
-            except ModuleNotFoundError as exc:
-                if exc.name != full:
-                    raise
+        import_modules(__name__, BUILTIN_MODULES)
         _loaded = True
     return SCENARIOS
 

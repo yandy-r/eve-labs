@@ -792,11 +792,7 @@ def _claim_to_edit(a: Analysis, c: Claim, crlf: dict[str, list[int] | None]) -> 
 
 
 def _answers_digest(ans: Answers, lab_id: str) -> str:
-    try:
-        text = dump_profile(ans)
-    except Exception:  # noqa: BLE001 - digest must never fail planning
-        text = repr(ans)
-    return hashlib.sha256(f"{lab_id}\n{text}".encode()).hexdigest()
+    return hashlib.sha256(f"{lab_id}\n{dump_profile(ans)}".encode()).hexdigest()
 
 
 def _applies(sc: Any, a: Analysis, opts: PlanOptions) -> bool:

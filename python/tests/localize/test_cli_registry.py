@@ -1,10 +1,10 @@
-"""CLI and extensibility tests.
+"""CLI and registry tests.
 
 * review menu: edit ids listed (``i``), ``x`` takes a unique id prefix,
   xml attribute diffs name the network and attribute;
 * real-lab lists are derived from the tree;
 * built-in dialect/scenario modules are auto-discovered;
-* duplicate scenario ids raise SCENARIO_DUPLICATE (``override=True`` opts in);
+* duplicate scenario ids raise SCENARIO_DUPLICATE;
 * a localized bridge never makes the example profile stale;
 * unknown ``--answers`` ids warn (error under ``--strict``);
 * a relative ``--lab`` path resolves against ``--root``;
@@ -27,7 +27,15 @@ from ipaddress import IPv4Network
 from pathlib import Path
 from unittest import mock
 
-from evelab.localize import cli, dialects, example, planner, scenarios, state
+from evelab.localize import (
+    cli,
+    dialects,
+    example,
+    planner,
+    registry,
+    scenarios,
+    state,
+)
 from evelab.localize.dialects.base import PatternRule
 from evelab.localize.discover import _parse_textobjects, analyse
 from evelab.localize.discover.topology import ConfigIndex
@@ -190,8 +198,8 @@ class TestModuleDiscovery(unittest.TestCase):
         )
         self.assertEqual(list(dialects.BUILTIN_MODULES), want)
         tmp = self._tmp_pkg(["eos.py", "_priv.py", "base.py", "blocks.py"])
-        with mock.patch.object(dialects, "__path__", [tmp]):
-            self.assertEqual(dialects._discover_modules(), ("eos",))
+        found = registry.discover_modules([tmp], dialects.HELPER_MODULES)
+        self.assertEqual(found, ("eos",))
 
     def test_scenario_modules_are_auto_discovered(self) -> None:
         here = Path(scenarios.__file__).parent
@@ -202,8 +210,8 @@ class TestModuleDiscovery(unittest.TestCase):
         )
         self.assertEqual(list(scenarios.BUILTIN_MODULES), want)
         tmp = self._tmp_pkg(["syslog.py", "base.py", "extra_common.py"])
-        with mock.patch.object(scenarios, "__path__", [tmp]):
-            self.assertEqual(scenarios._discover_modules(), ("syslog",))
+        found = registry.discover_modules([tmp], scenarios.HELPER_MODULES)
+        self.assertEqual(found, ("syslog",))
 
 
 # --------------------------------------------------------------------------- #
@@ -212,7 +220,7 @@ class TestModuleDiscovery(unittest.TestCase):
 
 
 class TestDuplicates(unittest.TestCase):
-    def test_scenario_duplicate_and_override(self) -> None:
+    def test_scenario_duplicate(self) -> None:
         with mock.patch.dict(scenarios.SCENARIOS):
 
             class First:
@@ -228,8 +236,6 @@ class TestDuplicates(unittest.TestCase):
             with self.assertRaises(LocalizeError) as ctx:
                 scenarios.register_scenario(Second)
             self.assertEqual(ctx.exception.code, "SCENARIO_DUPLICATE")
-            scenarios.register_scenario(Second, override=True)
-            self.assertIsInstance(scenarios.SCENARIOS["dup_sc"], Second)
 
 
 # --------------------------------------------------------------------------- #

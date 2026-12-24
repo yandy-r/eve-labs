@@ -321,8 +321,7 @@ cd python && python3 -m tests.localize.test_dialect_contract skeleton <dialect> 
 A scenario turns facts into questions and edits. Create
 `python/src/evelab/localize/scenarios/<name>.py` and decorate the class with `@register_scenario`. The module
 is imported automatically, like dialects (helpers: `HELPER_MODULES`). A second class under an
-existing id fails with `SCENARIO_DUPLICATE`; a class that really means to replace a built-in uses
-`register_scenario(Cls, override=True)`. If `applies()` raises, the scenario is skipped and a
+existing id fails with `SCENARIO_DUPLICATE`. If `applies()` raises, the scenario is skipped and a
 `SCENARIO_FAILED` error finding is reported (it blocks apply) instead of the questions silently
 disappearing. It implements:
 

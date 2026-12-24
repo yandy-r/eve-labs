@@ -14,7 +14,6 @@ F5 with no blob) stand in for the node's embedded config.
 
 from __future__ import annotations
 
-import contextlib
 import copy
 from collections import OrderedDict
 from collections.abc import Iterable, Mapping, Sequence
@@ -245,14 +244,10 @@ def _trailing_int(value: str) -> int | None:
 def map_iface(dialect: Dialect, parsed: ParsedConfig, eve_name: str) -> str | None:
     """EVE port name -> config iface key present in ``parsed`` (else None)."""
     cands: list[str] = []
-    with contextlib.suppress(Exception):  # plugin hook failure = no candidate
-        cands.extend(dialect.eve_to_config(eve_name))
+    cands.extend(dialect.eve_to_config(eve_name))
     cands.append(eve_name)
     for cand in cands:
-        try:
-            key = dialect.iface_key(cand)
-        except Exception:  # noqa: BLE001 - plugin hook failure = no match
-            continue
+        key = dialect.iface_key(cand)
         if key in parsed.ifaces:
             return key
     low = eve_name.lower()
@@ -291,19 +286,15 @@ def _copy_parsed(p: ParsedConfig) -> ParsedConfig:
 
 def cached_parse(dialect: Dialect, ct: ConfigText) -> ParsedConfig:
     """``dialect.parse(ct)`` memoised per (dialect, rules, store, node, text)."""
-    try:
-        key: tuple[object, ...] = (
-            _base_class(dialect),
-            dialect.name,
-            tuple(getattr(dialect, "rules", ())),
-            ct.store,
-            ct.node_id,
-            ct.dialect,
-            ct.text,
-        )
-        hash(key)
-    except TypeError:  # an unhashable plugin rule: no caching
-        return dialect.parse(ct)
+    key: tuple[object, ...] = (
+        _base_class(dialect),
+        dialect.name,
+        tuple(getattr(dialect, "rules", ())),
+        ct.store,
+        ct.node_id,
+        ct.dialect,
+        ct.text,
+    )
     hit = _PARSE_CACHE.get(key)
     if hit is not None:
         _PARSE_CACHE.move_to_end(key)
