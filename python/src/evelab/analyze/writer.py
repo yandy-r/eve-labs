@@ -11,12 +11,10 @@ from __future__ import annotations
 
 import hashlib
 import shutil
-import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from evelab.common.checklabs import check_labs
 from evelab.common.errors import (
     ConflictError,
     PreconditionError,
@@ -24,12 +22,12 @@ from evelab.common.errors import (
     ValidationError,
 )
 from evelab.common.fsutil import atomic_write
+from evelab.common.labvalidate import structural_problems
 from evelab.common.unl import (
     RawEdit,
     RawLab,
     escape_attr,
     splice,
-    verify_outside_spans,
 )
 
 from .checks import KEEP, LabReport
@@ -101,16 +99,6 @@ def render(lab: RawLab, changes: Sequence[Change]) -> tuple[bytes, list[RawEdit]
     return splice(lab.raw, edits), edits
 
 
-def _shape(lab: RawLab) -> tuple[object, ...]:
-    return (
-        [e.id for e in lab.networks()],
-        [(n.id, [i.id for i in n.ifaces]) for n in lab.nodes()],
-        sorted((b.scope, b.id) for b in lab.config_blobs()),
-        [b.id for b in lab.textobjects()],
-        lab.lab_id,
-    )
-
-
 def validate(
     lab: RawLab,
     data: bytes,
@@ -120,27 +108,17 @@ def validate(
     peers: Sequence[Path] = (),
 ) -> list[str]:
     """Problems with ``data`` as the new content of ``lab`` (empty = valid)."""
-    errs: list[str] = []
-    try:
-        after = RawLab.from_bytes(data, lab.path)
-    except Exception as exc:  # noqa: BLE001 - any parse failure is a validation error
-        return [f"does not parse: {exc}"]
-    if after.read_only:
-        errs.append("span index and ElementTree disagree after the edit")
-    if _shape(after) != _shape(lab):
-        errs.append("ids or counts changed")
-    if not verify_outside_spans(lab.raw, data, edits):
-        errs.append("bytes outside the edited attributes changed")
+    after, found = structural_problems(
+        lab, data, edits, path=Path(lab.path), peers=peers
+    )
+    errs = [f"{f.msg}: {'; '.join(f.refs)}" if f.refs else f.msg for f in found]
+    if after is None:
+        return errs
     nodes = {n.id: n for n in after.nodes()}
     for c in changes:
         node = nodes.get(c.node_id)
         if node is None or node.elem.get(c.attr) != c.new:
             errs.append(f"node {c.node_id} {c.attr} is not {c.new!r} after the edit")
-    with tempfile.TemporaryDirectory(prefix="eve-analyze-") as tmp:
-        cand = Path(tmp) / "candidate.unl"
-        cand.write_bytes(data)
-        others = [p for p in peers if p.resolve() != Path(lab.path).resolve()]
-        errs.extend(check_labs([*others, cand]))
     return errs
 
 

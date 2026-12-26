@@ -11,6 +11,7 @@ Exits non-zero on any failure.
 
 from __future__ import annotations
 
+import io
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -27,14 +28,24 @@ def tracked_labs() -> list[Path]:
     return [Path(p) for p in out.decode().split("\0") if p]
 
 
-def check_labs(paths: Sequence[Path]) -> list[str]:
-    """Return diagnostics in input order, without writing to either stream."""
+def check_labs(
+    paths: Sequence[Path], *, candidate: tuple[Path, bytes] | None = None
+) -> list[str]:
+    """Return diagnostics in input order, without writing to either stream.
+
+    ``candidate`` is a lab not written yet, as the path to report and its bytes;
+    it is checked after ``paths``.
+    """
     errors: list[str] = []
     seen: dict[str, Path] = {}
 
-    for path in paths:
+    sources: list[tuple[Path, Path | io.BytesIO]] = [(p, p) for p in paths]
+    if candidate is not None:
+        sources.append((candidate[0], io.BytesIO(candidate[1])))
+
+    for path, source in sources:
         try:
-            root = ET.parse(path).getroot()
+            root = ET.parse(source).getroot()
         except (ET.ParseError, OSError) as exc:
             errors.append(f"{path}: invalid XML: {exc}")
             continue
