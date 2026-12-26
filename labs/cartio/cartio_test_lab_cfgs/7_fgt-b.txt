@@ -8,8 +8,8 @@
 # fgt-a with eBGP over it. VRF 130: port3 to sw-b VLAN 130, the isolated guest segment, so the
 # driver must keep the two VRFs' routes apart. VRF 240: port8 VLAN 1240 = out-of-band management.
 # Deliberately failing checks: HTTP admin access on port2 and no syslog server.
-# ADR-0009: lan-to-wan has no SSL inspection profile, so coll-b reaches ctrl on an uninspected path
-# (the baseline for the deep-inspection and proxy runs through fgt-a).
+# lan-to-wan has no SSL inspection profile, so coll-b reaches ctrl on an uninspected path (the
+# baseline for the deep-inspection and proxy runs through fgt-a).
 # LLDP: receive only on port2 (transmit off), so the rtr-b link is seen from one side.
 # The read-only SSH admin, the API key and the SNMPv3 user are added after first boot
 # (labs/cartio/README.md), so no collector credential lives in this file.
@@ -108,7 +108,7 @@ config system interface
     next
 end
 
-#### read-only access for the collector (ADR-0003, ADR-0004)
+#### read-only access for the collector
 config system accprofile
     edit "cartio-ro"
         set secfabgrp read

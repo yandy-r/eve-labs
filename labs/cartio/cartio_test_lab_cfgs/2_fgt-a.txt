@@ -6,9 +6,9 @@
 # port2 = LAN to core-a (OSPF area 0, default originated), port3 = reserved FortiLink port for a
 # physical FortiSwitch or FortiAP bridged in over pnet2, port8 VLAN 1240 = out-of-band management
 # (VRF 240, see the section below). LLDP on port2. Syslog to srv-a.
-# Exercises the FortiGate driver (REST API and SSH fallback) and the ADR-0009 transport runs from
-# coll-a to ctrl: deep inspection (policy "coll-a-deep-inspection", disabled until the run) and the
-# explicit proxy on port2 (phase 3 section at the end).
+# Exercises the FortiGate driver (REST API and SSH fallback) and the transport runs from coll-a to
+# ctrl: deep inspection (policy "coll-a-deep-inspection", disabled until the run) and the explicit
+# proxy on port2 (phase 3 section at the end).
 # The read-only SSH admin, the API key and the SNMPv3 user are added after first boot
 # (labs/cartio/README.md), so no collector credential lives in this file.
 #
@@ -103,7 +103,7 @@ config system interface
     next
 end
 
-#### read-only access for the collector (ADR-0003, ADR-0004)
+#### read-only access for the collector
 config system accprofile
     edit "cartio-ro"
         set secfabgrp read
@@ -170,7 +170,7 @@ end
 config firewall policy
     edit 1
         set name "coll-a-deep-inspection"
-        set comments "ADR-0009 manual run: enable for the test, it already sits above lan-to-wan"
+        set comments "manual transport run: enable for the test, it already sits above lan-to-wan"
         set status disable
         set srcintf "port2"
         set dstintf "port1"
@@ -322,7 +322,7 @@ config router bgp
     end
 end
 
-#### phase 3: explicit web proxy for the ADR-0009 proxy run
+#### phase 3: explicit web proxy for the proxy run
 # coll-a sets http://172.30.0.1:8080 (port2) as its proxy. The proxy starts without authentication;
 # the README's proxy run adds a local user and basic auth after first boot, so no password lives in
 # this file. CONNECT to ctrl is tunnelled without inspection; the README says how to add deep
