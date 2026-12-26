@@ -61,8 +61,7 @@ jobs:
         run: |
           # The push job refuses changes under .github/ (workflows, local actions and repo
           # settings; its App token has no Workflows permission), so leave them out here.
-          # lint.yml still reports them. Customize exclusions here, e.g.:
-          #   git add -u -- . ':(exclude).github' ':(exclude)CHANGELOG.md' ':(exclude)docs/internal/**'
+          # lint.yml still reports them.
           git add -u -- . ':(exclude).github'
           if ! git diff --quiet -- .github; then
             echo "::notice title=Lint autofix skipped .github/ files::Format .github/ locally; autofix does not push files under .github/."
