@@ -84,12 +84,20 @@ Restore EVE permissions (run after every `git pull`, checkout, merge, or rebase)
 Faster alternative that fixes only the labs tree (skips `.git/` and `node_modules/`):
 
 ```bash
-/opt/unetlab/labs/scripts/fix-lab-permissions.sh            # owner www-data:www-data; dirs 2775; files 664; scripts 775
+/opt/unetlab/labs/scripts/fix-lab-permissions.sh            # owner www-data:www-data; dirs 2775; files 664, or 775 if executable
 /opt/unetlab/labs/scripts/fix-lab-permissions.sh --dry-run  # print the commands only
 ```
 
 Or `make fix-perms` / `make fix-perms-dry-run` from `/opt/unetlab/labs` (`make` ships on the
 Ubuntu host; `pnpm fix-perms` also works where Node is installed).
+
+The script keeps exec bits but does not restore lost ones. If `./scripts/eve-localize` or
+`./scripts/eve-analyze` fails with "Permission denied" (older versions of the script cleared the
+bit), run this once:
+
+```bash
+chmod 775 /opt/unetlab/labs/scripts/eve-localize /opt/unetlab/labs/scripts/eve-analyze
+```
 
 One-time git setup in the host clone:
 
