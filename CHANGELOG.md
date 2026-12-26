@@ -27,3 +27,9 @@ publishes that section as the GitHub Release notes.
   files. Exclude lists trimmed to paths this repo has.
 - eve-localize plugin API: the `--plugins` option, `$EVE_LOCALIZE_PLUGINS`, TOML dialect packs
   and the `plugin_dialects` record in `state.json`. New vendor dialects are in-tree modules.
+
+### Fixed
+
+- `fix-lab-permissions.sh` keeps the exec bit on `scripts/eve-localize` and
+  `scripts/eve-analyze`. If an earlier run already cleared it, see "Host maintenance" in the
+  README for the one-time fix.

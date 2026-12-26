@@ -14,7 +14,7 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 OWNER="${EVE_LAB_OWNER:-www-data:www-data}"
 DIR_MODE="2775"
 FILE_MODE="664"
-SCRIPT_MODE="775"
+EXEC_MODE="775"
 
 DRY_RUN=0
 LABS_DIR="$ROOT"
@@ -60,6 +60,7 @@ prune=(\( -path "$LABS_DIR/.git" -o -path "$LABS_DIR/node_modules" \) -prune -o)
 echo "Fixing EVE lab permissions in $LABS_DIR (owner $OWNER)"
 run find "$LABS_DIR" "${prune[@]}" -exec chown "$OWNER" {} +
 run find "$LABS_DIR" "${prune[@]}" -type d -exec chmod "$DIR_MODE" {} +
-run find "$LABS_DIR" "${prune[@]}" -type f ! -name '*.sh' ! -name '*.py' -exec chmod "$FILE_MODE" {} +
-run find "$LABS_DIR" "${prune[@]}" -type f \( -name '*.sh' -o -name '*.py' \) -exec chmod "$SCRIPT_MODE" {} +
+# Go by the exec bit, not the extension: scripts/eve-localize and eve-analyze have none.
+run find "$LABS_DIR" "${prune[@]}" -type f ! -perm /111 -exec chmod "$FILE_MODE" {} +
+run find "$LABS_DIR" "${prune[@]}" -type f -perm /111 -exec chmod "$EXEC_MODE" {} +
 echo "Done."
