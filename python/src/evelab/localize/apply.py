@@ -39,7 +39,6 @@ from __future__ import annotations
 import base64
 import contextlib
 import getpass
-import hashlib
 import json
 import os
 import re
@@ -58,6 +57,7 @@ from typing import Any, Literal
 from evelab.common import hostenv
 from evelab.common.checklabs import check_labs
 from evelab.common.codec import apply_text_edits, decode_blob, edit_blob
+from evelab.common.fsutil import fsync_dir, is_root, sha_bytes, sha_file
 from evelab.common.unl import (
     RawBlob,
     RawEdit,
@@ -215,17 +215,6 @@ class RunRecord:
 # --------------------------------------------------------------------------
 
 
-def _sha(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def _sha_file(path: Path) -> str | None:
-    try:
-        return _sha(path.read_bytes())
-    except OSError:
-        return None
-
-
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -335,7 +324,7 @@ def plan_digest(plan: Plan) -> str:
         for e in _enabled(plan)
     )
     blob = json.dumps([plan.lab_id, plan.answers_digest, rows], ensure_ascii=False)
-    return _sha(blob.encode("utf-8", "surrogateescape"))
+    return sha_bytes(blob.encode("utf-8", "surrogateescape"))
 
 
 def _enabled(plan: Plan) -> list[Edit]:
@@ -945,7 +934,7 @@ def _preflight_one(
         )
     files = _plan_files(plan, root)
     for k, p in files.items():
-        cur = _sha_file(p)
+        cur = sha_file(p)
         if cur is None:
             out.append(Finding("FILE_MISSING", "blocker", f"{p}: missing", [k]))
         elif cur != plan.base_sha256[k]:
@@ -1011,11 +1000,11 @@ def _preflight_one(
             )
         )
     recorded = (state.get(lab.lab_id) or {}).get("files", {})
-    euid = os.geteuid() if hasattr(os, "geteuid") else None
+    euid = os.geteuid()
     for p in targets:
         if root is not None:
             status = _git_file_status(root, p)
-            if status == "dirty" and recorded.get(_key(p)) == _sha_file(p):
+            if status == "dirty" and recorded.get(_key(p)) == sha_file(p):
                 status = "clean"  # dirty only because of our own localization
             if status == "dirty":
                 sev: Literal["warn", "blocker"] = (
@@ -1046,7 +1035,7 @@ def _preflight_one(
                     "NOT_WRITABLE", "blocker", f"{p.parent}: not writable", [str(p)]
                 )
             )
-        if euid not in (None, 0):
+        if euid != 0:
             with contextlib.suppress(OSError):
                 if p.stat().st_uid != euid:
                     out.append(
@@ -1186,7 +1175,7 @@ def _write_temp(
     """
     missing = [p for p in (dest.parent, *dest.parent.parents) if not p.exists()]
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if missing and owner is not None and _is_root() and hasattr(os, "chown"):
+    if missing and owner is not None and is_root():
         for d in missing:
             os.chown(d, *owner)
     tmp = dest.with_name(f".{dest.name}.{run_id}.localize-tmp")
@@ -1197,28 +1186,13 @@ def _write_temp(
             fh.flush()
             os.fsync(fh.fileno())
         os.chmod(tmp, 0o644 if mode is None else mode)
-        if owner is not None and _is_root() and hasattr(os, "chown"):
+        if owner is not None and is_root():
             os.chown(tmp, *owner)
     except BaseException:
         with contextlib.suppress(OSError):
             tmp.unlink()
         raise
     return tmp
-
-
-def _is_root() -> bool:
-    return hasattr(os, "geteuid") and os.geteuid() == 0
-
-
-def _fsync_dir(path: Path) -> None:
-    if os.name != "posix":
-        return
-    with contextlib.suppress(OSError):
-        fd = os.open(path, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
 
 
 def _backup_rel(path: Path, root: Path | None) -> Path:
@@ -1347,9 +1321,9 @@ def _apply_one(
             os.replace(tmp, fc.dest)
             replaced.append(fc)
         for d in {fc.dest.parent for fc in todo}:
-            _fsync_dir(d)
+            fsync_dir(d)
         for fc in todo:
-            if _sha_file(fc.dest) != _sha(fc.after):
+            if sha_file(fc.dest) != sha_bytes(fc.after):
                 raise ValidationError(f"{fc.dest}: content differs after replace")
     except (OSError, LocalizeError) as exc:
         for _fc, tmp in temps:
@@ -1378,8 +1352,8 @@ def _apply_one(
         meta = metas[k]
         prior = fc.dest_before if opts.out_dir is not None else fc.before
         files[k] = {
-            "before_sha": None if fc.created or prior is None else _sha(prior),
-            "after_sha": _sha(fc.after),
+            "before_sha": None if fc.created or prior is None else sha_bytes(prior),
+            "after_sha": sha_bytes(fc.after),
             "mode": None if meta is None else meta[0],
             "uid": None if meta is None else meta[1],
             "gid": None if meta is None else meta[2],
@@ -1433,7 +1407,7 @@ def _restore(dest: Path, data: bytes, meta: Sequence[int] | None, run_id: str) -
     mode, owner = (None, None) if meta is None else (meta[0], (meta[1], meta[2]))
     tmp = _write_temp(dest, data, mode, owner, run_id + "-restore")
     os.replace(tmp, dest)
-    _fsync_dir(dest.parent)
+    fsync_dir(dest.parent)
 
 
 def _prior(fc: FileChange) -> bytes:
@@ -1447,7 +1421,7 @@ def _drift(fc: FileChange) -> str | None:
         if fc.dest.exists():
             return f"{fc.dest} appeared since the plan was built; re-run"
         return None
-    if _sha_file(fc.dest) != _sha(_prior(fc)):
+    if sha_file(fc.dest) != sha_bytes(_prior(fc)):
         return f"{fc.dest} changed while it was being localized (EVE save?); re-run"
     return None
 
@@ -1463,7 +1437,7 @@ def _rollback(
     for fc in reversed(replaced):
         k = _key(fc.dest)
         try:
-            if _sha_file(fc.dest) != _sha(fc.after):
+            if sha_file(fc.dest) != sha_bytes(fc.after):
                 raise OSError("it changed after the write")
             if fc.created:
                 fc.dest.unlink()
@@ -1591,7 +1565,7 @@ def undo(run_id: str | None, opts: ApplyOptions) -> list[Path]:
                     if f.severity == "blocker":
                         problems.append(f.msg)
             for path, info in entry["files"].items():
-                cur = _sha_file(Path(path))
+                cur = sha_file(Path(path))
                 if cur != info["after_sha"]:
                     problems.append(
                         f"{path} changed since run {run['run_id']} "
@@ -1606,7 +1580,7 @@ def undo(run_id: str | None, opts: ApplyOptions) -> list[Path]:
                 elif (
                     not info.get("created")
                     and info.get("before_sha")
-                    and _sha_file(Path(info["backup"])) != info["before_sha"]
+                    and sha_file(Path(info["backup"])) != info["before_sha"]
                 ):
                     problems.append(
                         f"{path}: backup {info['backup']} does not match the "
@@ -1633,7 +1607,7 @@ def undo(run_id: str | None, opts: ApplyOptions) -> list[Path]:
                         else (info["mode"], info["uid"], info["gid"])
                     )
                     _restore(p, data, meta, f"undo-{run['run_id']}")
-                    if info.get("before_sha") and _sha_file(p) != info["before_sha"]:
+                    if info.get("before_sha") and sha_file(p) != info["before_sha"]:
                         raise ValidationError(
                             f"{p}: restored content has the wrong sha"
                         )
