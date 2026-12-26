@@ -17,7 +17,6 @@ body:
       options:
         - README
         - localize / analyze guides
-        - Internal design docs (docs/internal)
         - AGENTS.md / RELEASING.md
         - Other
     validations:
