@@ -30,6 +30,8 @@ from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from evelab.common.fsutil import sha_bytes, sha_file
+
 from . import SCHEMA
 from .discover.inventory import protected_fact_ids
 from .model import Analysis, Confidence, Edit, Finding, Plan, Segment, Store, TextEdit
@@ -721,10 +723,6 @@ def resolve_claims(
 # --------------------------------------------------------------------------- #
 
 
-def _sha_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def _crlf_shift(text: str) -> list[int] | None:
     """Offsets of every CR of a CRLF-consistent text (None if not CRLF)."""
     lf = text.count("\n")
@@ -792,7 +790,7 @@ def _claim_to_edit(a: Analysis, c: Claim, crlf: dict[str, list[int] | None]) -> 
 
 
 def _answers_digest(ans: Answers, lab_id: str) -> str:
-    return hashlib.sha256(f"{lab_id}\n{dump_profile(ans)}".encode()).hexdigest()
+    return sha_bytes(f"{lab_id}\n{dump_profile(ans)}".encode())
 
 
 def _applies(sc: Any, a: Analysis, opts: PlanOptions) -> bool:
@@ -888,12 +886,12 @@ def build_plan(a: Analysis, ans: Answers, opts: PlanOptions | None = None) -> Pl
     lab_path = Path(a.lab.path) if a.lab.path else Path("lab.unl")
     base: dict[str, str] = {}
     if a.lab.path:
-        base[lab_path.name] = getattr(a.lab, "sha256", "") or _sha_file(lab_path)
+        base[lab_path.name] = getattr(a.lab, "sha256", "") or sha_file(lab_path) or ""
     for e in edits:
         key = str(e.file)
         if key not in base:
             p = lab_path.parent / key
-            base[key] = _sha_file(p) if p.is_file() else ""
+            base[key] = (sha_file(p) or "") if p.is_file() else ""
     return Plan(
         schema=SCHEMA,
         lab=lab_path,

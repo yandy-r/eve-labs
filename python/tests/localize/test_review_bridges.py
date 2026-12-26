@@ -261,7 +261,7 @@ class ManifestBridgeBaselineTest(unittest.TestCase):
         self.assertEqual(before, lab.read_bytes())
 
 
-@unittest.skipUnless(hasattr(os, "geteuid") and os.geteuid() == 0, "needs root")
+@unittest.skipUnless(os.geteuid() == 0, "needs root")
 class CopyModeOwnershipTest(unittest.TestCase):
     def test_copy_gets_source_owner_and_dirs(self) -> None:
         t = Tree(AZURE)

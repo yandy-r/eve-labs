@@ -1,15 +1,23 @@
+import hashlib
 import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from evelab.common.checklabs import check_labs
 from evelab.common.errors import EveLabError
-from evelab.common.fsutil import atomic_write
+from evelab.common.fsutil import (
+    atomic_write,
+    fsync_dir,
+    is_root,
+    sha_bytes,
+    sha_file,
+)
 from evelab.common.labfiles import resolve_lab_names
 
 
-class AtomicWriteTest(unittest.TestCase):
+class FsutilTest(unittest.TestCase):
     def test_keeps_mode_and_leaves_no_temp(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / "a.unl"
@@ -19,6 +27,34 @@ class AtomicWriteTest(unittest.TestCase):
             self.assertEqual(f.read_bytes(), b"new")
             self.assertEqual(f.stat().st_mode & 0o777, 0o664)
             self.assertEqual([p.name for p in Path(tmp).iterdir()], ["a.unl"])
+
+    def test_is_root_checks_geteuid(self) -> None:
+        with mock.patch("evelab.common.fsutil.os.geteuid", return_value=0):
+            self.assertTrue(is_root())
+        with mock.patch("evelab.common.fsutil.os.geteuid", return_value=1000):
+            self.assertFalse(is_root())
+
+    def test_fsync_dir_syncs_and_ignores_oserror(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch("evelab.common.fsutil.os.fsync", wraps=os.fsync) as spy_fsync,
+        ):
+            fsync_dir(Path(tmp))
+            self.assertEqual(spy_fsync.call_count, 1)
+            fsync_dir(Path(tmp) / "missing")
+            self.assertEqual(spy_fsync.call_count, 1)
+
+    def test_sha_bytes_and_sha_file(self) -> None:
+        payload = b"eve-labs\n"
+        want = hashlib.sha256(payload).hexdigest()
+        self.assertEqual(sha_bytes(payload), want)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            f = root / "sample.txt"
+            f.write_bytes(payload)
+            self.assertEqual(sha_file(f), want)
+            self.assertIsNone(sha_file(root / "missing.txt"))
+            self.assertIsNone(sha_file(root))
 
 
 class ResolveLabNamesTest(unittest.TestCase):
