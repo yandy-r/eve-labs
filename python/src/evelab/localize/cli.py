@@ -34,9 +34,11 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import IO, Any
+from typing import Any
 
 from evelab.common import hostenv, labfiles
+from evelab.common.cli import Runtime as BaseRuntime
+from evelab.common.cli import common_args, emit_json, split_command
 from evelab.common.paths import SCRIPTS_DIR
 from evelab.common.unl import RawLab
 
@@ -83,18 +85,10 @@ FIX_PERMS = SCRIPTS_DIR / "fix-lab-permissions.sh"
 
 
 @dataclass
-class Runtime:
-    """Streams and host probe roots; tests inject fakes (never the real /proc)."""
+class Runtime(BaseRuntime):
+    """Shared runtime plus the secret prompt, bridge root and check-labs peers."""
 
-    stdin: IO[str] | None = None
-    stdout: IO[str] | None = None
-    stderr: IO[str] | None = None
-    env: Mapping[str, str] | None = None
-    interactive: bool | None = None
     getpass_fn: Callable[[str], str] | None = None
-    proc: Path = hostenv.PROC
-    tmp_root: Path = hostenv.UNETLAB_TMP
-    docker_names: Callable[[], Iterable[str]] = hostenv.docker_container_names
     sys_net: Path = hostenv.SYS_NET
     check_labs_peers: Sequence[Path] | None = None
 
@@ -129,19 +123,13 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument("labs", nargs="*", metavar="LAB", help=argparse.SUPPRESS)
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    g = p.add_argument_group("selection")
-    g.add_argument(
-        "--lab",
-        action="append",
-        default=[],
-        metavar="PATH|SUBSTRING",
-        help="lab file or unique substring of its path (repeatable)",
+    groups = common_args(
+        p,
+        yes_help="accept defaults, no confirmation",
+        strict_help="unanswered questions / unpinned labs / warnings fail",
     )
-    g.add_argument("--all", action="store_true", help="every tracked lab")
-    g.add_argument("--root", type=Path, help="repository root (default: git top)")
-    g = p.add_argument_group("inputs")
+    g = groups.inputs
     g.add_argument(
         "--profile",
         action="append",
@@ -164,17 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     g.add_argument("--plan", type=Path, metavar="FILE", help="apply a saved plan")
     g.add_argument("--save-plan", type=Path, metavar="FILE")
-    g = p.add_argument_group("behaviour")
-    g.add_argument("--dry-run", action="store_true", help="never write")
-    g.add_argument(
-        "-y", "--yes", action="store_true", help="accept defaults, no confirmation"
-    )
-    g.add_argument("--non-interactive", action="store_true", help="never prompt")
-    g.add_argument(
-        "--strict",
-        action="store_true",
-        help="unanswered questions / unpinned labs / warnings fail",
-    )
+    g = groups.behaviour
     g.add_argument("--allow-unpinned", action="store_true")
     g.add_argument("--scope", metavar="NAME[,..]", help="restrict edited scopes")
     g.add_argument("--legacy", choices=("leave", "ask", "same"))
@@ -198,25 +176,10 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--state-dir", type=Path, metavar="DIR", help=argparse.SUPPRESS)
     g.add_argument("--fix-perms", action="store_true")
     g.add_argument("--show-secrets", action="store_true")
-    g = p.add_argument_group("output")
-    g.add_argument(
+    groups.output.add_argument(
         "--diff", choices=("none", "summary", "decoded", "raw"), default=None
     )
-    g.add_argument("--json", action="store_true")
-    g.add_argument("--no-color", action="store_true")
-    g.add_argument("-v", "--verbose", action="count", default=0)
-    g.add_argument("-q", "--quiet", action="store_true")
     return p
-
-
-def _split_command(argv: list[str]) -> tuple[str, list[str]]:
-    for i, tok in enumerate(argv):
-        if tok.startswith("-"):
-            continue
-        if tok in COMMANDS:
-            return ALIASES.get(tok, tok), argv[:i] + argv[i + 1 :]
-        break
-    return "run", argv
 
 
 # --------------------------------------------------------------------------- #
@@ -527,9 +490,7 @@ def _fact_line(a: Analysis, fid: str) -> str:
 
 
 def _emit_json(sess: Session, data: object) -> None:
-    out = sess.rt.stdout or sys.stdout
-    out.write(json.dumps(data, indent=2, ensure_ascii=False, default=str) + "\n")
-    out.flush()
+    emit_json(sess.rt, data, ensure_ascii=False, default=str)
 
 
 # --------------------------------------------------------------------------- #
@@ -1721,7 +1682,7 @@ HANDLERS: dict[str, Callable[[Session], None]] = {
 def main(argv: Sequence[str] | None = None, runtime: Runtime | None = None) -> int:
     rt = runtime or Runtime()
     argv = list(sys.argv[1:] if argv is None else argv)
-    cmd, rest = _split_command(argv)
+    cmd, rest = split_command(argv, COMMANDS, ALIASES)
     parser = build_parser()
     try:
         args = parser.parse_args(rest)

@@ -18,6 +18,7 @@ import unittest
 from pathlib import Path
 
 from evelab.common.checklabs import check_labs
+from evelab.common.cli import split_command
 from evelab.common.unl import RawLab
 from evelab.localize import answers, apply, cli
 
@@ -142,10 +143,13 @@ class ShimTests(unittest.TestCase):
             self.assertIn(word, res.stdout)
 
     def test_command_split(self) -> None:
-        self.assertEqual(cli._split_command(["scan", "x"]), ("scan", ["x"]))
-        self.assertEqual(cli._split_command(["-v", "list"]), ("scan", ["-v"]))
-        self.assertEqual(cli._split_command(["sdwan"]), ("run", ["sdwan"]))
-        self.assertEqual(cli._split_command(["localize-check"]), ("check", []))
+        def split(argv: list[str]) -> tuple[str, list[str]]:
+            return split_command(argv, cli.COMMANDS, cli.ALIASES)
+
+        self.assertEqual(split(["scan", "x"]), ("scan", ["x"]))
+        self.assertEqual(split(["-v", "list"]), ("scan", ["-v"]))
+        self.assertEqual(split(["sdwan"]), ("run", ["sdwan"]))
+        self.assertEqual(split(["localize-check"]), ("check", []))
 
     def test_worst_exit_code(self) -> None:
         self.assertEqual(cli.worst([1, 2, 5, 4]), 5)
