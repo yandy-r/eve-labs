@@ -1,10 +1,9 @@
 # Cartio test lab
 
-A safe network for developing and testing Cartio's collector and drivers (Linear YAN-1647). This
-is **phase 3**: the ISP, site A, site B, an IPsec tunnel between the two FortiGates, an in-lab
-controller on a fake cloud segment, an on-site store at site B, and the ADR-0009 deep-inspection and
-explicit-proxy runs. A real FortiSwitch or FortiAP is still to come; fgt-a port3 stays reserved for
-one.
+A safe network for developing and testing Cartio's collector and drivers. This is **phase 3**: the
+ISP, site A, site B, an IPsec tunnel between the two FortiGates, an in-lab controller on a fake cloud
+segment, an on-site store at site B, and the deep-inspection and explicit-proxy runs. A real
+FortiSwitch or FortiAP is still to come; fgt-a port3 stays reserved for one.
 
 Lab file: `cartio_test_lab.unl`. FortiGate configs: `cartio_test_lab_cfgs/2_fgt-a.txt` and
 `cartio_test_lab_cfgs/7_fgt-b.txt` (paste them, EVE has no startup config for FortiGate). Every
@@ -27,8 +26,8 @@ Setup script for the store: `scripts/store-b-setup.sh`.
 | sw-b    | `viosl2-adventerprisek9-m.ssa.high_iron_20200929` | 1 / 1 GB   | Site B access switch, passing checks                                                      |
 | srv-b   | `veos-4.36.3M`                                    | 1 / 2 GB   | Second SNMP-only device, a third vendor (Arista); LLDP transmit off, so one-sided link    |
 | coll-b  | `eve-server-yr:latest` (docker)                   | 2 / 4 GB   | Site B collector host, for two collectors producing one merged inventory                  |
-| ctrl    | `linux-ubuntu-24.04-server`                       | 4 / 8 GB   | Dev controller on CLOUD, standing in for the hosted controller (ADR-0009 runs)            |
-| store-b | `linux-ubuntu-24.04-server`                       | 2 / 4 GB   | On-site store for site B: PostgreSQL, an SMB share and an NFS export (YAN-1670)           |
+| ctrl    | `linux-ubuntu-24.04-server`                       | 4 / 8 GB   | Dev controller on CLOUD, standing in for the hosted controller (transport runs)           |
+| store-b | `linux-ubuntu-24.04-server`                       | 2 / 4 GB   | On-site store for site B: PostgreSQL, an SMB share and an NFS export                      |
 
 About 39 GB of RAM in total.
 
@@ -95,8 +94,8 @@ the `mgmt-lan` address, the API trusthosts and the `cartio-ro` admin's trusthost
 
 ## Collector accounts (after first boot)
 
-Credentials stay in the password manager, never in this repository (ADR-0003). The startup configs
-create the read-only profiles; add the accounts with values from the password manager:
+Credentials stay in the password manager, never in this repository. The startup configs create the
+read-only profiles; add the accounts with values from the password manager:
 
 ```text
 ! core-a, rtr-b, leg-b (IOS-XE and IOS): privilege 5 runs show commands,
@@ -213,7 +212,7 @@ PostgreSQL `cartio@172.30.120.60:5432/cartio`, SMB `//172.30.120.60/cartio` and 
 
 ## Deliberate findings
 
-| Check (YAN-1665)    | Passing                    | Failing                                   |
+| Check               | Passing                    | Failing                                   |
 | ------------------- | -------------------------- | ----------------------------------------- |
 | Insecure management | core-a, rtr-b, leg-b, sw-b | acc-a (Telnet, v2c public), fgt-b (HTTP)  |
 | NTP and syslog      | core-a, fgt-a, leg-b, sw-b | acc-a (neither), fgt-b (no syslog), rtr-b |
@@ -226,25 +225,23 @@ inconsistency. acc-a, isp and leg-b fail EoL only if the EoL data file lists the
 
 ## Test scenarios
 
-- **Discovery (YAN-1660):** seed core-a from coll-a with scope 172.30.0.0/16; site B is found over
-  the tunnel. isp, 198.51.100.0/24 and the management LAN show up as neighbors but stay out of
-  scope.
-- **Two collectors (YAN-1672):** give coll-a a scope that also covers rtr-b's loopback, so rtr-b
-  and both FortiGates are seen by both collectors and must merge into one record each.
-- **One-sided links (YAN-1663):** srv-b sends no LLDP to sw-b, and fgt-b receives LLDP from rtr-b
-  but sends none.
-- **Multi-VRF (YAN-1657):** fgt-b is a single VDOM with three VRFs: 0 (lab), 130 (guest, port3)
-  and 240 (out-of-band management). The guest routes must stay apart from VRF 0's, and VRF 240's
-  default must not be reported as the unit's default route. fgt-b's license covers one VDOM, so
-  the original multi-VDOM test needs a unit with a VDOM license.
-- **On-site store (YAN-1670):** onboard a test customer as On site with site B's collector. Start a
-  capture on ctrl first (`tcpdump -i <nic> -w ctrl-onsite.pcap host 172.30.120.50`) and leave it
-  running while you run a job once with the PostgreSQL store and once with the folder store (SMB,
-  then NFS). Then stop the capture and inspect it and ctrl's database. The network data and
-  credentials should be on store-b only; ctrl should hold collector health and job status and
-  nothing more.
+- **Discovery:** seed core-a from coll-a with scope 172.30.0.0/16; site B is found over the
+  tunnel. isp, 198.51.100.0/24 and the management LAN show up as neighbors but stay out of scope.
+- **Two collectors:** give coll-a a scope that also covers rtr-b's loopback, so rtr-b and both
+  FortiGates are seen by both collectors and must merge into one record each.
+- **One-sided links:** srv-b sends no LLDP to sw-b, and fgt-b receives LLDP from rtr-b but sends
+  none.
+- **Multi-VRF:** fgt-b is a single VDOM with three VRFs: 0 (lab), 130 (guest, port3) and 240
+  (out-of-band management). The guest routes must stay apart from VRF 0's, and VRF 240's default
+  must not be reported as the unit's default route. fgt-b's license covers one VDOM, so the
+  original multi-VDOM test needs a unit with a VDOM license.
+- **On-site store:** onboard a test customer as On site with site B's collector. Start a capture on
+  ctrl first (`tcpdump -i <nic> -w ctrl-onsite.pcap host 172.30.120.50`) and leave it running
+  while you run a job once with the PostgreSQL store and once with the folder store (SMB, then
+  NFS). Then stop the capture and inspect it and ctrl's database. The network data and credentials
+  should be on store-b only; ctrl should hold collector health and job status and nothing more.
 
-## Transport runs (ADR-0009)
+## Transport runs
 
 CI already covers mitmproxy as a proxy and as a TLS inspector; these are the one-off runs against a
 real FortiGate. coll-b to ctrl through fgt-b is the uninspected baseline throughout.

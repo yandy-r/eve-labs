@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# store-b-setup.sh: turn store-b (Ubuntu 22.04, 24.04 or 26.04) into the Cartio lab's on-site store (YAN-1670).
+# store-b-setup.sh: turn store-b (Ubuntu 22.04, 24.04 or 26.04) into the Cartio lab's on-site store.
 #
 # Sets up both store types the collector can be pointed at, each reachable only from coll-b:
 #   - PostgreSQL: database "cartio", role "cartio", listening on the lab address
 #   - a folder on a file share: /srv/cartio/smb over SMB (share "cartio") and /srv/cartio/nfs over NFS
 #
 # Run as root on store-b once its address is set (labs/cartio/README.md). Passwords come from the
-# environment (PG_PASSWORD, SMB_PASSWORD) or a prompt and are never written to this repository
-# (ADR-0003). Safe to run again: it rewrites the access rules it manages, so only the current
-# COLLECTOR_ADDR keeps access, and resets the two passwords.
+# environment (PG_PASSWORD, SMB_PASSWORD) or a prompt and are never written to this repository.
+# Safe to run again: it rewrites the access rules it manages, so only the current COLLECTOR_ADDR
+# keeps access, and resets the two passwords.
 set -euo pipefail
 
 LISTEN_ADDR="${LISTEN_ADDR:-172.30.120.60}"
