@@ -17,15 +17,16 @@ failed, 5 validation failed.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, Any
+from typing import Any
 
 from evelab.common import hostenv, labfiles
+from evelab.common.cli import Runtime as BaseRuntime
+from evelab.common.cli import common_args, emit_json, split_command
 from evelab.common.console import (
     Console,
     PickerRow,
@@ -53,18 +54,10 @@ _PICKABLE_KINDS = ("image", "qemu_version")
 
 
 @dataclass
-class Runtime:
-    """Streams and host probe roots; tests inject fakes."""
+class Runtime(BaseRuntime):
+    """Shared runtime plus the inventory roots and the clock."""
 
-    stdin: IO[str] | None = None
-    stdout: IO[str] | None = None
-    stderr: IO[str] | None = None
-    env: Mapping[str, str] | None = None
-    interactive: bool | None = None
     roots: HostRoots = field(default_factory=HostRoots)
-    proc: Path = hostenv.PROC
-    tmp_root: Path = hostenv.UNETLAB_TMP
-    docker_names: Callable[[], Iterable[str]] = hostenv.docker_container_names
     clock: Callable[[], datetime] = lambda: datetime.now(UTC)
 
 
@@ -91,19 +84,13 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument("labs", nargs="*", metavar="LAB", help=argparse.SUPPRESS)
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    g = p.add_argument_group("selection")
-    g.add_argument(
-        "--lab",
-        action="append",
-        default=[],
-        metavar="PATH|SUBSTRING",
-        help="lab file or unique substring of its path (repeatable)",
+    groups = common_args(
+        p,
+        yes_help="accept recommendations, no prompts",
+        strict_help="unanswered required questions fail (scan: any problem fails)",
     )
-    g.add_argument("--all", action="store_true", help="every tracked lab")
-    g.add_argument("--root", type=Path, help="repository root (default: git top)")
-    g = p.add_argument_group("inputs")
+    g = groups.inputs
     g.add_argument(
         "--inventory",
         type=Path,
@@ -119,21 +106,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="answers TOML, JSON {id: value} or filled scan --json (repeatable)",
     )
     g.add_argument("--save-answers", type=Path, metavar="FILE")
-    g = p.add_argument_group("behaviour")
+    g = groups.behaviour
     g.add_argument(
         "--latest",
         action="store_true",
         help="recommend the newest image even when the lab's image is present",
-    )
-    g.add_argument("--dry-run", action="store_true", help="never write")
-    g.add_argument(
-        "-y", "--yes", action="store_true", help="accept recommendations, no prompts"
-    )
-    g.add_argument("--non-interactive", action="store_true", help="never prompt")
-    g.add_argument(
-        "--strict",
-        action="store_true",
-        help="unanswered required questions fail (scan: any problem fails)",
     )
     g.add_argument("--force-running", action="store_true")
     g.add_argument("--no-backup", action="store_true")
@@ -146,22 +123,7 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"upstream repository (default ${gitops.UPSTREAM_ENV} or "
         f"{gitops.UPSTREAM})",
     )
-    g = p.add_argument_group("output")
-    g.add_argument("--json", action="store_true")
-    g.add_argument("--no-color", action="store_true")
-    g.add_argument("-v", "--verbose", action="count", default=0)
-    g.add_argument("-q", "--quiet", action="store_true")
     return p
-
-
-def _split_command(argv: list[str]) -> tuple[str, list[str]]:
-    for i, tok in enumerate(argv):
-        if tok.startswith("-"):
-            continue
-        if tok in COMMANDS:
-            return ALIASES.get(tok, tok), argv[:i] + argv[i + 1 :]
-        break
-    return "run", argv
 
 
 # --------------------------------------------------------------------------- #
@@ -304,12 +266,6 @@ def _show_report(sess: Session, r: LabResult) -> None:
 
 def _finding_json(f: Finding) -> dict[str, Any]:
     return {"code": f.code, "severity": f.severity, "msg": f.msg, "refs": f.refs}
-
-
-def _emit_json(sess: Session, data: object) -> None:
-    out = sess.rt.stdout if sess.rt.stdout is not None else sys.stdout
-    out.write(json.dumps(data, indent=2, sort_keys=False) + "\n")
-    out.flush()
 
 
 def change_lines(changes: Sequence[Change]) -> list[str]:
@@ -498,7 +454,7 @@ def _run_id(sess: Session) -> str:
 
 
 def cmd_inventory(sess: Session) -> None:
-    _emit_json(sess, sess.inv.to_json())
+    emit_json(sess.rt, sess.inv.to_json())
 
 
 def cmd_scan(sess: Session) -> None:
@@ -511,8 +467,8 @@ def cmd_scan(sess: Session) -> None:
         for r in results
     )
     if sess.args.json:
-        _emit_json(
-            sess,
+        emit_json(
+            sess.rt,
             {
                 "schema": 1,
                 "host": sess.inv.to_json(),
@@ -584,8 +540,8 @@ def cmd_run(sess: Session) -> None:
         ui.note(f"answers saved to {sess.args.save_answers}")
     pending = [r for r in chosen if r.changes]
     if sess.args.json:
-        _emit_json(
-            sess,
+        emit_json(
+            sess.rt,
             {
                 "schema": 1,
                 "labs": [
@@ -633,7 +589,7 @@ HANDLERS: dict[str, Callable[[Session], None]] = {
 def main(argv: Sequence[str] | None = None, runtime: Runtime | None = None) -> int:
     rt = runtime or Runtime()
     argv = list(sys.argv[1:] if argv is None else argv)
-    cmd, rest = _split_command(argv)
+    cmd, rest = split_command(argv, COMMANDS, ALIASES)
     parser = build_parser()
     try:
         args = parser.parse_args(rest)
