@@ -1,7 +1,14 @@
 import unittest
 
 from evelab.analyze.checks import KEEP, analyse_lab
-from evelab.analyze.writer import Change, apply_changes, plan_changes, write_lab
+from evelab.analyze.writer import (
+    Change,
+    apply_changes,
+    plan_changes,
+    render,
+    validate,
+    write_lab,
+)
 from evelab.common.errors import EveLabError
 from evelab.common.unl import RawLab
 
@@ -57,6 +64,26 @@ class WriterTest(unittest.TestCase):
             write_lab(self.lab, changes, backup=None)
         self.assertEqual(cm.exception.code, "SHA_DRIFT")
         self.assertEqual(cm.exception.exit_code, 4)
+
+    def test_duplicate_lab_id_refuses(self) -> None:
+        changes = plan_changes(self.rep, {NX: "nxosv9k-9300v-10.5.1.F"})
+        before = self.repo.lab.read_bytes()
+        twin = self.repo.lab.with_name("twin.unl")
+        twin.write_bytes(before)
+        with self.assertRaises(EveLabError) as cm:
+            write_lab(self.lab, changes, backup=None, peers=[self.repo.lab, twin])
+        self.assertEqual(cm.exception.code, "VALIDATION")
+        self.assertIn(f"{self.repo.lab}: duplicate lab id", str(cm.exception))
+        self.assertEqual(self.repo.lab.read_bytes(), before)
+
+    def test_validate_checks_the_answered_value(self) -> None:
+        changes = plan_changes(self.rep, {"cpu/8": "4"})
+        data, edits = render(self.lab, changes)
+        self.assertEqual(validate(self.lab, data, edits, changes), [])
+        self.assertEqual(
+            validate(self.lab, self.lab.raw, [], changes),
+            ["node 3 cpu is not '4' after the edit"],
+        )
 
     def test_stale_value_refuses(self) -> None:
         bad = [Change("1", "leaf1", "image", "something-else", "x", NX)]

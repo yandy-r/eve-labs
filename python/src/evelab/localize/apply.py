@@ -47,7 +47,6 @@ import socket
 import subprocess
 import tempfile
 import uuid
-import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
@@ -55,9 +54,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from evelab.common import hostenv
-from evelab.common.checklabs import check_labs
 from evelab.common.codec import apply_text_edits, decode_blob, edit_blob
 from evelab.common.fsutil import fsync_dir, is_root, sha_bytes, sha_file
+from evelab.common.labvalidate import structural_problems
 from evelab.common.unl import (
     RawBlob,
     RawEdit,
@@ -65,7 +64,6 @@ from evelab.common.unl import (
     RawLab,
     label_warnings,
     splice,
-    verify_outside_spans,
 )
 
 from .errors import (
@@ -650,18 +648,6 @@ def build_changes(
 # --------------------------------------------------------------------------
 
 
-def _shape(lab: RawLab) -> dict[str, Any]:
-    return {
-        "networks": [e.id for e in lab.networks()],
-        "nodes": [n.id for n in lab.nodes()],
-        "interfaces": [(n.id, i.id) for n in lab.nodes() for i in n.ifaces],
-        "configsets": lab.configsets(),
-        "configs": sorted((b.scope, b.id) for b in lab.config_blobs()),
-        "textobjects": [b.id for b in lab.textobjects()],
-        "objects": lab.objects_count(),
-    }
-
-
 def validate_written(
     path: Path,
     plan: Plan,
@@ -691,41 +677,17 @@ def validate_written(
         data = path.read_bytes()
     except OSError as exc:
         return [_err("VALIDATION_IO", f"{path}: cannot read: {exc}")]
-    out: list[Finding] = []
-    try:
-        root = ET.fromstring(data)
-    except ET.ParseError as exc:
-        return [_err("VALIDATION_XML", f"{path}: not well-formed XML: {exc}")]
-    if root.tag != "lab":
-        return [_err("VALIDATION_XML", f"{path}: root is <{root.tag}>, not <lab>")]
-    if (root.get("id") or "").strip() != expect:
-        out.append(
-            _err("VALIDATION_ID", f"{path}: lab id {root.get('id')!r} != {expect!r}")
-        )
-    try:
-        after = RawLab.from_bytes(data, path)
-    except LocalizeError as exc:
-        return [*out, _err("VALIDATION_XML", f"{path}: {exc}")]
-    if after.read_only:
-        out.append(
-            _err(
-                "VALIDATION_LAYOUT",
-                f"{path}: span index and ElementTree disagree after write",
-                after.layout_issues,
-            )
-        )
-    b_shape, a_shape = _shape(before), _shape(after)
-    for k, v in b_shape.items():
-        if a_shape[k] != v:
-            out.append(_err("VALIDATION_COUNTS", f"{path}: {k} changed by the write"))
-    unl = changes.unl
-    if not verify_outside_spans(before.raw, data, unl.raw_edits):
-        out.append(
-            _err(
-                "VALIDATION_SPANS",
-                f"{path}: bytes differ from the original plus the planned edits",
-            )
-        )
+    after, found = structural_problems(
+        before,
+        data,
+        changes.unl.raw_edits,
+        path=path,
+        peers=peers,
+        expect_lab_id=expect,
+    )
+    out = [replace(f, msg=f"{path}: {f.msg}") for f in found]
+    if after is None:
+        return out
     a_blobs = {(b.scope, b.id): b for b in after.config_blobs()}
     a_blobs.update({("-", b.id): b for b in after.textobjects()})
     b_blobs = {(b.scope, b.id): b for b in before.config_blobs()}
@@ -743,19 +705,7 @@ def validate_written(
             out.append(_err("VALIDATION_BLOB", f"{where} changed encoding"))
         elif nd.text.endswith("\n") != od.text.endswith("\n"):
             out.append(_err("VALIDATION_BLOB", f"{where} changed trailing newline"))
-    out.extend(_check_labs_findings(path, peers))
     return out
-
-
-def _check_labs_findings(path: Path, peers: Sequence[Path]) -> list[Finding]:
-    others = [p for p in peers if not _same(p, path)]
-    try:
-        lines = check_labs([*others, path])
-    except Exception as exc:  # noqa: BLE001 - report, never crash validation
-        return [_err("VALIDATION_CHECK_LABS", f"check-labs crashed: {exc}")]
-    if not lines:
-        return []
-    return [_err("VALIDATION_CHECK_LABS", f"check-labs failed for {path}", lines)]
 
 
 def _mirror_findings(changes: Changes) -> list[Finding]:
