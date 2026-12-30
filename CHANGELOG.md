@@ -30,6 +30,8 @@ publishes that section as the GitHub Release notes.
 
 ### Fixed
 
+- `images/linux/build.sh desktop` always builds a fresh server image first instead of reusing a
+  leftover `server.qcow2`, which could belong to another Ubuntu version.
 - eve-localize apply (including `--out` copies) uses the same sidecar directories as discovery:
   it follows the manifest `sidecar_dirs` and no longer picks up another lab's `_cfgs` folder.
 - `fix-lab-permissions.sh` keeps the exec bit on `scripts/eve-localize` and

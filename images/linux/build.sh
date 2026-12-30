@@ -61,8 +61,9 @@ build_server() {
   copy_manifest server
 }
 
+# Needs the server.qcow2 from a build_server in the same run: finalize syspreps that file in
+# place, and its name doesn't carry the Ubuntu version.
 build_desktop() {
-  [[ -f "$BUILD_DIR/server.qcow2" ]] || build_server
   cp --sparse=always "$BUILD_DIR/server.qcow2" "$BUILD_DIR/desktop.qcow2"
   log "Provisioning desktop image"
   customize "$BUILD_DIR/desktop.qcow2" \
@@ -105,6 +106,7 @@ main() {
       finalize server
       ;;
     desktop)
+      build_server
       build_desktop
       finalize desktop
       ;;
