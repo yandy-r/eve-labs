@@ -27,10 +27,10 @@ Ubuntu 24.04 is the default, so no variables are needed:
 sudo images/linux/build.sh server
 ```
 
-For Ubuntu 26.04, set the version and its codename:
+For Ubuntu 26.04, set the version; the script picks the matching codename:
 
 ```bash
-sudo UBUNTU_VERSION=26.04 UBUNTU_CODENAME=resolute images/linux/build.sh server
+sudo UBUNTU_VERSION=26.04 images/linux/build.sh server
 ```
 
 24.04 is the tested release. 26.04 uses the same script and its packages and repos resolve, but
