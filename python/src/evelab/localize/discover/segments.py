@@ -380,28 +380,26 @@ def _merge(
     units: list[Unit],
     manifest: Manifest | None,
     findings: list[Finding],
-) -> list[tuple[list[Unit], list[str]]]:
-    """Union-find over non-carrier units: ``[(units, merge reasons)]``."""
+) -> list[list[Unit]]:
+    """Union-find over non-carrier units: one unit list per segment."""
     seeds = [u for u in units if not u.carrier]
     uf = _UF(len(seeds))
-    reasons: list[tuple[int, str]] = []
 
     def pinned_conflict(a: Unit, b: Unit) -> bool:
         return (
             a.pinned is not None and b.pinned is not None and a.pinned is not b.pinned
         )
 
-    def join(i: int, j: int, why: str) -> None:
+    def join(i: int, j: int) -> None:
         if uf.find(i) == uf.find(j):
             return
         uf.union(i, j)
-        reasons.append((i, why))
 
     # (a) one manifest segment
     for i, a in enumerate(seeds):
         for j in range(i + 1, len(seeds)):
             if a.pinned is not None and seeds[j].pinned is a.pinned:
-                join(i, j, f"manifest segment {a.pinned.key}")
+                join(i, j)
     # (a) [[merge]]
     by_alias: dict[str, int] = {}
     for i, u in enumerate(seeds):
@@ -440,7 +438,7 @@ def _merge(
                         )
                     )
             for j in idx[1:]:
-                join(idx[0], j, "manifest [[merge]] " + " + ".join(m.units))
+                join(idx[0], j)
     # (b) same PROVEN (tag, subnet) in a common scope, no conflicting subnet
     cons = [_unit_consensus(u) for u in seeds]
     for i in range(len(seeds)):
@@ -461,12 +459,7 @@ def _merge(
                 continue
             hit = [s for s in common if cons[i][s] == cons[j][s]]
             if hit:
-                tag, net = cons[i][hit[0]]
-                join(
-                    i,
-                    j,
-                    f"{seeds[i].name} = {seeds[j].name}: tag {tag} {net} ({hit[0]})",
-                )
+                join(i, j)
     # (c) switch `vlan v` / `name X` where X is another unit's label
     by_label: dict[str, int] = {}
     for i, u in enumerate(seeds):
@@ -480,12 +473,10 @@ def _merge(
                 j = by_label.get(f.value.lower())
                 if j is None or j == i or pinned_conflict(u, seeds[j]):
                     continue
-                join(i, j, f"vlan {d.vlan} name {f.value} on node {d.node_id}")
-    groups: dict[int, tuple[list[Unit], list[str]]] = {}
+                join(i, j)
+    groups: dict[int, list[Unit]] = {}
     for i, u in enumerate(seeds):
-        groups.setdefault(uf.find(i), ([], []))[0].append(u)
-    for i, why in reasons:
-        groups[uf.find(i)][1].append(why)
+        groups.setdefault(uf.find(i), []).append(u)
     return list(groups.values())
 
 
@@ -675,7 +666,7 @@ def build(
     order = {nid: i for i, nid in enumerate(topo.clouds)}
 
     plans: list[dict] = []
-    for g, why in groups:
+    for g in groups:
         nets = sorted({n for u in g for n in u.network_ids}, key=lambda n: order[n])
         eps = [e for u in g for e in u.endpoints]
         doms = [d for u in g for d in u.domains]
@@ -687,7 +678,6 @@ def build(
                 "nets": nets,
                 "eps": eps,
                 "doms": doms,
-                "why": list(dict.fromkeys(why)),
                 "pinned": pinned,
                 "builds": builds,
             }
@@ -779,7 +769,6 @@ def build(
             }
         )
         if attrs:
-            seg.notes.append("EVE trunk attributes: " + ", ".join(attrs))
             findings.append(
                 Finding(
                     "TRUNK_ATTRS",
@@ -853,10 +842,6 @@ def build(
             schemes=[b.scheme for b in builds],
             status=status,  # type: ignore[arg-type]
         )
-        for w in p["why"]:
-            seg.notes.append(f"merged: {w}")
-        if not nets:
-            seg.notes.append("no cloud network of its own: reached only via a carrier")
         # name hints
         tags = {b.scheme.tag for b in builds if isinstance(b.scheme.tag, int)}
         octs: set[int] = set()
@@ -904,10 +889,6 @@ def build(
                         )
                     )
         seg.attachments = atts
-        for key in seg.carries:
-            for s in segments:
-                if s.key == key:
-                    s.notes.append(f"carried by {seg.key}")
     # order: by first network, carried-only segments after their carrier
     all_segments = segments + [s for s, _ in carrier_segments]
     all_segments.sort(
@@ -916,13 +897,6 @@ def build(
             s.key,
         )
     )
-    if manifest is not None:
-        for leg in manifest.legacy:
-            for s in all_segments:
-                if s.key == leg.segment:
-                    s.notes.append(
-                        f"legacy scopes {', '.join(leg.scopes)}: policy {leg.policy}"
-                    )
     # hints: label numbers equal to a carrier tag
     for u in units:
         if u.sub or u.carrier:
@@ -940,10 +914,6 @@ def build(
                         f"(label number {val} = carrier tag); confirm with [[merge]]"
                     )
                     findings.append(Finding("MERGE_HINT", "info", msg, [u.name, other]))
-                    seg_key = plan_keys[p_i]
-                    for s in all_segments:
-                        if s.key == seg_key:
-                            s.notes.append("hint: " + msg)
     sb = SegmentBuild(all_segments, findings, units, seg_eps, seg_doms)
     _attribute(sb, plans, plan_keys, topo, index, facts, texts)
     _segment_findings(sb, topo, traces, facts)
@@ -1201,7 +1171,6 @@ def _segment_findings(
                     f"{s.key}: attached nodes have addresses in segment {other}; "
                     "it may be the same segment (confirm with [[merge]])"
                 )
-                s.notes.append("hint: " + msg)
                 sb.findings.append(Finding("MERGE_HINT", "info", msg, [s.key, other]))
         if s.status == "DHCP":
             nodes = sorted({e.node_id for e in eps if e.kind == "dhcp"})

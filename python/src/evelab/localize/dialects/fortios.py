@@ -67,7 +67,6 @@ class FortiOS(ContextRulesMixin, HostnameServiceMixin, StanzaDeleteMixin, RuleDi
             "vlan_tag",
             block="edit:system interface",
             role="encap_tag",
-            anchored_keywords=("set vlanid",),
             negative=_NEG_TAG,
         ),
         PatternRule(

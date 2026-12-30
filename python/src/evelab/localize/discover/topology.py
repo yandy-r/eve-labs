@@ -48,7 +48,6 @@ class Port:
     """One cabled EVE interface: ``node_id`` port ``eve_name`` on ``network_id``."""
 
     node_id: str
-    iface_id: str
     eve_name: str
     network_id: str
 
@@ -114,7 +113,7 @@ def build(
                     )
                 )
                 continue
-            port = Port(node.id, itf.id, itf.name, itf.network_id)
+            port = Port(node.id, itf.name, itf.network_id)
             by_net[itf.network_id].append(port)
             by_node[node.id].append(port)
     blob_scopes: dict[str, set[str]] = {}

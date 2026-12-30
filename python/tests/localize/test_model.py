@@ -155,9 +155,8 @@ class DefaultFactoryTests(unittest.TestCase):
 
         a, b = seg(), seg()
         a.carries.append("x")
-        a.notes.append("n")
         a.name_hints["1"] = []
-        self.assertEqual((b.carries, b.notes, b.name_hints), ([], [], {}))
+        self.assertEqual((b.carries, b.name_hints), ([], {}))
 
     def test_finding_refs_not_shared(self) -> None:
         a, b = Finding("X", "info", "m"), Finding("X", "info", "m")

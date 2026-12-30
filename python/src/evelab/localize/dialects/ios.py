@@ -155,7 +155,6 @@ def ios_rules(p: str) -> tuple[PatternRule, ...]:
             "vlan_tag",
             block="interface",
             role="encap_tag",
-            anchored_keywords=("encapsulation dot1Q",),
             negative=NEG_TAG,
         ),
         PatternRule(
@@ -291,7 +290,6 @@ def ios_rules(p: str) -> tuple[PatternRule, ...]:
             f"{p}.name_server",
             r"^ip name-server (?:vrf \S+ )?(?P<many>IPV4(?:[ \t]+IPV4)*)\s*$",
             "dns_server",
-            anchored_keywords=("ip name-server",),
             negative=("name servers", " name servers", "ip domain-lookup"),
         ),
         PatternRule(

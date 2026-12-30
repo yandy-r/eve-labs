@@ -359,7 +359,6 @@ class ValueMaps:
     seg_exact: dict[str, dict[IPv4Address, IPv4Address]] = field(default_factory=dict)
     # segment key -> canonical old subnet -> answered subnet (mask decisions)
     primary: dict[str, SubnetMap] = field(default_factory=dict)
-    legacy_scopes: dict[str, set[str]] = field(default_factory=dict)  # seg -> scopes
     skipped: set[str] = field(default_factory=set)  # segment keys skipped
     lab_id: str = ""
     manifest: Any = None  # Manifest | None (for generic_labels, templates...)
@@ -428,8 +427,6 @@ class Claim:
     priority: int = PRIO_MEMBERSHIP
     secret: bool = False
     scenario: str = ""
-    # xml claims only: (network id, attribute name)
-    xml: tuple[str, str] | None = None
     # ignore protected-fact checks (scenario-exact claims on known values)
     exact: bool = False
 
@@ -442,12 +439,10 @@ class Claim:
 class PlanFragment:
     claims: list[Claim] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
-    notes: list[str] = field(default_factory=list)
 
     def extend(self, other: PlanFragment) -> None:
         self.claims.extend(other.claims)
         self.findings.extend(other.findings)
-        self.notes.extend(other.notes)
 
 
 def fact_claim(

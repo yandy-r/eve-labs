@@ -558,9 +558,4 @@ class SegmentL3Scenario:
                         scenario=self.id,
                     )
                 )
-        for key in sorted(maps.legacy_scopes):
-            frag.notes.append(
-                f"{key}: legacy scopes {', '.join(sorted(maps.legacy_scopes[key]))} "
-                "left unchanged"
-            )
         return frag

@@ -154,7 +154,6 @@ class Segment:
     status: Literal["CONFIGURABLE", "DHCP", "LABEL_ONLY", "CARRIER", "UNKNOWN"]
     carries: list[str] = field(default_factory=list)  # CARRIER: segment keys it carries
     name_hints: dict[str, list[NameToken]] = field(default_factory=dict)
-    notes: list[str] = field(default_factory=list)
 
 
 @dataclass

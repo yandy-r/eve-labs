@@ -148,11 +148,10 @@ class TestAsaReal(unittest.TestCase):
         self.assertEqual([f.value for f in tunnel], ["172.173.204.134", "169.254.0.2"])
         self.assertTrue(all("object_name" not in f.flags for f in tunnel))
 
-    def test_secrets_and_checksum_note(self) -> None:
+    def test_secrets_and_checksum_line(self) -> None:
         secrets = [f.value for f in facts(self.parsed, "secret")]
         self.assertEqual(secrets.count("admin123"), 2)
         self.assertIn("4wmzNmmufPMg277VCDpcsryPHt", secrets)
-        self.assertTrue(any("Cryptochecksum" in n for n in self.parsed.notes))
         self.assertFalse(
             any(f.line == len(self.text.splitlines()) - 1 for f in self.parsed.facts)
         )

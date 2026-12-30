@@ -121,7 +121,6 @@ class PatternRule:
     block: str | None = None  # "interface" | "vlan" | "vrf" | "system dns" | ... | None
     l2: bool = False  # L2 (VLAN) evidence for role inference
     list_style: Literal["nxos", "ios", "space", "brace"] | None = None
-    anchored_keywords: tuple[str, ...] = ()  # documentation + negative-test hints
     negative: tuple[str, ...] = ()  # example lines that must NOT match
     # Extensions (these default to "off"):
     role: str | None = None  # one of ROLES; inferred from kind + l2 when None
