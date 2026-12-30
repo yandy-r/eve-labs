@@ -1,5 +1,6 @@
 import hashlib
 import os
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -118,6 +119,7 @@ class FsutilTest(unittest.TestCase):
 
 
 class LabListingTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("git"), "git not installed")
     def test_tracked_labs_lists_only_tracked_and_never_globs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
