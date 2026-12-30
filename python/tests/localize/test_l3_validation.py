@@ -285,11 +285,7 @@ pattern = "^\\\\s+\\\\d+ (?:deny|permit) ip any (?P<v>IPV4) (?P<wildcard>IPV4)\\
 
 
 def _inject_acl(lab: Path) -> None:
-    """Add an extended ACL on the INET-201 subnet to c8kv-75 (temp copy only).
-
-    The lab itself lost its ``permit ip any 10.100.201.0 0.0.0.255`` ACL in the
-    per-provider VRF rework (32d9b62); rebuild that ACL here.
-    """
+    """Add an extended ACL on the INET-201 subnet to c8kv-75 (temp copy only)."""
     raw = lab.read_text(encoding="utf-8")
 
     def add(m: re.Match[str]) -> str:

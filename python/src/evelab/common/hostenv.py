@@ -3,7 +3,7 @@ tmp leftovers and the exclusive lock.
 
 Every probe takes its filesystem roots as keyword arguments so tests can point
 them at fake ``/proc``, ``/sys/class/net`` and ``/opt/unetlab`` trees. On a host
-without those trees (Windows, a laptop) probes return empty results instead of
+without those trees (a laptop) probes return empty results instead of
 failing; use :func:`proc_available` to distinguish unavailable process data.
 """
 
@@ -248,7 +248,7 @@ def _uuid_re(lab_id: str) -> re.Pattern[str]:
 
 
 def proc_available(proc: Path = PROC) -> bool:
-    """False when there is no ``/proc`` to scan (Windows, macOS)."""
+    """False when there is no ``/proc`` to scan (macOS)."""
     return proc.is_dir()
 
 

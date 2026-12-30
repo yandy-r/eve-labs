@@ -268,7 +268,6 @@ class Question:
     depends_on: list[str] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)  # fact ids
     affects: int = 0
-    # additive
     scenario: str = ""
     segment: str | None = None  # segment key the question belongs to
     apply: Setter | None = None
@@ -351,7 +350,6 @@ class ValueMaps:
     services: dict[tuple[str, str], str] = field(default_factory=dict)
     routes: dict[str, list[IPv4Network] | None] = field(default_factory=dict)
     secrets: dict[str, str] = field(default_factory=dict)
-    # additive
     gateways: dict[str, dict[IPv4Address, IPv4Address]] = field(default_factory=dict)
     seg_exact: dict[str, dict[IPv4Address, IPv4Address]] = field(default_factory=dict)
     # segment key -> canonical old subnet -> answered subnet (mask decisions)
@@ -485,7 +483,7 @@ class Scenario(Protocol):
     """Optional extras the planner honours when present:
 
     ``gated: bool`` (True = "G Scenarios" yes/no gate, runs only when the answers
-    enable it) and ``contribute(a, ans, maps, ctx)`` (adds entries to the value maps
+    enable it) and ``contribute(a, ans, maps)`` (adds entries to the value maps
     before any scenario plans, e.g. exact peer IPs or ASNs).
     """
 
@@ -623,7 +621,7 @@ def seg_answer(ans: Answers, a: Analysis, seg: Segment) -> SegmentAnswer:
 
 
 def active_fact(f: Fact, include_outliers: bool = False) -> bool:
-    """Attributed, not an outlier (unless asked), not in a textobject-less store."""
+    """Attributed, not an outlier (unless asked)."""
     if f.segment is None:
         return False
     return not ("outlier" in f.flags and not include_outliers)
