@@ -6,7 +6,8 @@ shareable walkthrough, see the [Ubuntu image runbook](../../docs/ubuntu-image-ru
 
 ```bash
 sudo images/linux/build.sh            # server + desktop
-sudo images/linux/build.sh server     # just one
+sudo images/linux/build.sh server     # server only
+sudo images/linux/build.sh desktop    # desktop only (builds a fresh server image first)
 ```
 
 The script downloads the official Ubuntu cloud image, grows it to `DISK_SIZE` (thin qcow2), provisions it
