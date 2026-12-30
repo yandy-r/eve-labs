@@ -35,7 +35,8 @@ publishes that section as the GitHub Release notes.
 - `images/linux/build.sh desktop` always builds a fresh server image first instead of reusing a
   leftover `server.qcow2`, which could belong to another Ubuntu version.
 - `images/linux/build.sh` takes the Ubuntu codename from `UBUNTU_VERSION`, so `UBUNTU_VERSION=26.04`
-  alone no longer builds 24.04. It stops with an error when version and codename do not agree.
+  alone no longer builds 24.04. It stops with an error when a 24.04 or 26.04 version or
+  codename is paired with another release.
 - eve-localize apply (including `--out` copies) uses the same sidecar directories as discovery:
   it follows the manifest `sidecar_dirs` and no longer picks up another lab's `_cfgs` folder.
 - eve-localize rejects `--save-plan` when more than one lab is selected, before doing any work.

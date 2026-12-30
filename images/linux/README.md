@@ -23,7 +23,8 @@ with a `MANIFEST.txt` that lists the tool versions. The existing image folders a
 | `BUILD_DIR`       | `/var/tmp/eve-image-build` | Scratch space (~30 GB)                              |
 | `NODE_MAJOR`      | `24`                       | Node.js line from NodeSource                        |
 
-The build stops with an error if `UBUNTU_VERSION` and `UBUNTU_CODENAME` name different releases.
+The build stops with an error if only one of `UBUNTU_VERSION` and `UBUNTU_CODENAME` belongs to 24.04 or
+26.04, or if they mix the two. Pairs for other releases are not checked.
 
 Host requirements: `libguestfs-tools` (`virt-customize`, `virt-copy-out`, `virt-sysprep`, `virt-sparsify`)
 and internet access.
