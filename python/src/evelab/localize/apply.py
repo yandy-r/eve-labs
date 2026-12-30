@@ -75,7 +75,9 @@ from .errors import (
     UnsupportedLayout,
     ValidationError,
 )
+from .manifest import find_for as find_manifest
 from .model import Edit, Finding, Plan, TextEdit
+from .stores import find_sidecar_dirs
 
 __all__ = [
     "ApplyOptions",
@@ -388,22 +390,9 @@ def sidecar_encode(text: str, newline: str) -> bytes:
     return text.encode("utf-8", "surrogateescape")
 
 
-def _sidecar_dirs(lab_path: Path) -> list[Path]:
-    """``<stem>_cfgs`` and its per-set dirs, else the single ``<stem>*_cfgs``."""
-    parent, stem = lab_path.parent, lab_path.stem
-    exact = parent / f"{stem}_cfgs"
-    if exact.is_dir():
-        return [exact, *sorted(d for d in exact.iterdir() if d.is_dir())]
-    hits = sorted(
-        p
-        for p in parent.glob(f"{glob_escape(stem)}*_cfgs")
-        if p.is_dir() and p.name.startswith(stem)
-    )
-    return hits if len(hits) == 1 else []
-
-
-def glob_escape(text: str) -> str:
-    return re.sub(r"([*?\[])", r"[\1]", text)
+def _lab_sidecar_dirs(lab_path: Path) -> list[Path]:
+    """Sidecar dirs of ``lab_path`` as discovery resolves them (with its manifest)."""
+    return find_sidecar_dirs(lab_path, find_manifest(lab_path)).dirs
 
 
 # --------------------------------------------------------------------------
@@ -624,7 +613,7 @@ def build_changes(
 
     if out_dir is not None:
         seen = {_key(fc.path) for fc in files}
-        dirs = _sidecar_dirs(lab_path)
+        dirs = _lab_sidecar_dirs(lab_path)
         for fc in files:
             if fc.kind == "sidecar" and fc.path.parent not in dirs:
                 dirs.append(fc.path.parent)
@@ -719,7 +708,7 @@ def _mirror_findings(changes: Changes) -> list[Finding]:
     touched = {_key(f.path): f for f in changes.files if f.kind == "sidecar"}
     lab_path = Path(lab.path)
     exact = (lab_path.parent / f"{lab_path.stem}_cfgs").resolve()
-    dirs = {d.resolve() for d in _sidecar_dirs(lab_path)}
+    dirs = {d.resolve() for d in _lab_sidecar_dirs(lab_path)}
     dirs.update(f.path.parent.resolve() for f in touched.values())
 
     def payloads(rl: RawLab) -> dict[str, list[tuple[str, bytes]]]:
@@ -793,13 +782,14 @@ def _peers(plan: Plan, opts: ApplyOptions, dest: Path) -> list[Path]:
 def _stage(changes: Changes, tmp: Path, lab_path: Path) -> Path:
     """Write the new lab plus its sidecar dirs into ``tmp``; return the lab path."""
     staged_lab = tmp / lab_path.name
-    staged_lab.write_bytes(changes.unl.after)
-    dirs = set(_sidecar_dirs(lab_path))
+    dirs = set(_lab_sidecar_dirs(lab_path))
     dirs.update(f.path.parent for f in changes.files if f.kind == "sidecar")
     for d in dirs:
         target = _copy_dest(d, lab_path, tmp)
         if d.is_dir():
             shutil.copytree(d, target, dirs_exist_ok=True)
+    # after the copies: a manifest dir may be the lab's own directory
+    staged_lab.write_bytes(changes.unl.after)
     for fc in changes.files:
         if fc.kind == "sidecar":
             dest = _copy_dest(fc.path, lab_path, tmp)
@@ -908,6 +898,10 @@ def _preflight_one(
         lab = RawLab.read(lab_path)
     except LabParseError as exc:
         return [*out, Finding("LAB_PARSE", "blocker", str(exc), ref)]
+    try:
+        find_manifest(lab_path)
+    except LocalizeError as exc:  # the sidecar dirs cannot be resolved
+        return [*out, Finding("MANIFEST_INVALID", "blocker", str(exc), ref)]
     if lab.read_only and (_enabled(plan) or opts.out_dir is not None):
         out.append(
             Finding(
@@ -1004,7 +998,7 @@ def _preflight_one(
 def _copy_targets(lab_path: Path, out_dir: Path) -> list[tuple[Path, Path]]:
     """``(source, dest)`` of the lab and its sidecar files in copy mode."""
     pairs = [(lab_path, out_dir / lab_path.name)]
-    for d in _sidecar_dirs(lab_path):
+    for d in _lab_sidecar_dirs(lab_path):
         pairs.append((d, _copy_dest(d, lab_path, out_dir)))
         with contextlib.suppress(OSError):
             for p in sorted(d.iterdir()):
@@ -1064,7 +1058,11 @@ def _dest_collisions(plans: Sequence[Plan], opts: ApplyOptions) -> list[Finding]
     out: list[Finding] = []
     for plan in plans:
         lab_path = Path(plan.lab)
-        for _src, dest in _copy_targets(lab_path, out_dir):
+        try:
+            targets = _copy_targets(lab_path, out_dir)
+        except LocalizeError:
+            continue  # invalid manifest: _preflight_one blocks this lab
+        for _src, dest in targets:
             k = _key(dest)
             other = owner.setdefault(k, lab_path)
             if not _same(other, lab_path):

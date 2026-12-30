@@ -30,6 +30,8 @@ publishes that section as the GitHub Release notes.
 
 ### Fixed
 
+- eve-localize apply (including `--out` copies) uses the same sidecar directories as discovery:
+  it follows the manifest `sidecar_dirs` and no longer picks up another lab's `_cfgs` folder.
 - `fix-lab-permissions.sh` keeps the exec bit on `scripts/eve-localize` and
   `scripts/eve-analyze`. If an earlier run already cleared it, see "Host maintenance" in the
   README for the one-time fix.
