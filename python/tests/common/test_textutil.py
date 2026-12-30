@@ -16,11 +16,13 @@ from evelab.common.textutil import (
     mask_prefix,
     mask_render,
     netmask_to_prefix,
+    parse_ipv4,
     prefix_to_netmask,
     token_re,
 )
 from evelab.localize.errors import ConflictError
 from evelab.localize.model import Span
+from evelab.localize.scenarios.extra_common import parse_ip
 from tests.localize import realtexts
 
 
@@ -125,6 +127,13 @@ class TestIPv4(unittest.TestCase):
         toks = find_ipv4(text, 12, 22)
         self.assertEqual([t.value for t in toks], ["10.1.1.2"])
         self.assertEqual(find_ipv4(text, 0, 13)[0].value, "10.1.1.1")
+
+    def test_parse_ipv4_is_strict_and_option_parser_strips(self) -> None:
+        self.assertEqual(str(parse_ipv4("10.0.0.1")), "10.0.0.1")
+        for bad in ("", " 10.0.0.1", "10.0.0.256", "10.0.0.0/24", "host"):
+            self.assertIsNone(parse_ipv4(bad), bad)
+        self.assertEqual(parse_ip(" 10.0.0.1 "), parse_ipv4("10.0.0.1"))
+        self.assertIsNone(parse_ip(5))
 
     def test_address_property(self) -> None:
         self.assertEqual(str(find_ipv4("1.2.3.4")[0].address), "1.2.3.4")

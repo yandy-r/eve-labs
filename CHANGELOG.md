@@ -38,6 +38,9 @@ publishes that section as the GitHub Release notes.
   it follows the manifest `sidecar_dirs` and no longer picks up another lab's `_cfgs` folder.
 - eve-localize rejects `--save-plan` when more than one lab is selected, before doing any work.
   It used to write no plan file and say nothing.
+- eve-localize keeps the owner of the manifests, `site.example.toml`, `state.json` and
+  `journal.json` it rewrites as root, so `discover --update` on the EVE host no longer leaves a
+  root-owned manifest. Saved answers files keep their mode instead of going back to the default.
 - `fix-lab-permissions.sh` keeps the exec bit on `scripts/eve-localize` and
   `scripts/eve-analyze`. If an earlier run already cleared it, see "Host maintenance" in the
   README for the one-time fix.

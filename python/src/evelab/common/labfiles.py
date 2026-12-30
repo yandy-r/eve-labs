@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -9,7 +10,14 @@ from pathlib import Path
 from .errors import EveLabError
 from .paths import REPO_ROOT
 
-__all__ = ["all_labs", "find_root", "git_top", "rel_path", "resolve_lab_names"]
+__all__ = [
+    "all_labs",
+    "find_root",
+    "git_top",
+    "rel_path",
+    "resolve_lab_names",
+    "tracked_labs",
+]
 
 
 def git_top(start: Path) -> Path | None:
@@ -35,20 +43,25 @@ def find_root(arg: Path | None) -> Path:
     return git_top(Path.cwd()) or REPO_ROOT
 
 
+def tracked_labs(root: Path) -> list[Path]:
+    """``git ls-files '*.unl'`` under ``root``; empty outside git."""
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--", "*.unl"],
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if res.returncode != 0:
+        return []
+    return [root / p for p in os.fsdecode(res.stdout).split("\0") if p]
+
+
 def all_labs(root: Path) -> list[Path]:
-    """``git ls-files '*.unl'`` under ``root``; fallback: rglob (no dot dirs)."""
-    paths: list[Path] = []
-    if git_top(root) == root:
-        try:
-            out = subprocess.run(
-                ["git", "-C", str(root), "ls-files", "-z", "--", "*.unl"],
-                capture_output=True,
-                timeout=30,
-                check=False,
-            ).stdout
-            paths = [root / p for p in out.decode().split("\0") if p]
-        except (OSError, subprocess.SubprocessError):
-            paths = []
+    """:func:`tracked_labs` of a checkout; fallback: rglob (no dot dirs)."""
+    paths = tracked_labs(root) if git_top(root) == root else []
     if not paths:
         for p in root.rglob("*.unl"):
             rel = p.relative_to(root).parts

@@ -5,10 +5,17 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import os
-import tempfile
+import secrets
 from pathlib import Path
 
-__all__ = ["atomic_write", "fsync_dir", "is_root", "sha_bytes", "sha_file"]
+__all__ = [
+    "atomic_write",
+    "fsync_dir",
+    "is_root",
+    "sha_bytes",
+    "sha_file",
+    "stage_write",
+]
 
 
 def is_root() -> bool:
@@ -38,27 +45,58 @@ def sha_file(path: Path) -> str | None:
         return None
 
 
-def atomic_write(dest: Path, data: bytes, *, tag: str = "evelab") -> None:
-    """Replace ``dest`` with ``data`` atomically, keeping its mode and owner.
+def stage_write(
+    dest: Path,
+    data: bytes,
+    *,
+    mode: int | None = None,
+    owner: tuple[int, int] | None = None,
+    tag: str = "evelab",
+) -> Path:
+    """Write ``data`` to a fsynced temp file next to ``dest``; return its path.
 
-    The temp file (random name, created exclusively) sits next to ``dest``
-    (same filesystem), is fsynced and then
-    ``os.replace``-d over it. The owner is copied only when running as root,
-    so EVE (``www-data``) can still save the lab afterwards.
+    The caller ``os.replace``-s it over ``dest`` (same filesystem) or unlinks it.
+    ``mode=None`` leaves the umask-derived mode of a new file. ``owner`` is
+    applied only when running as root.
     """
-    st = dest.stat() if dest.exists() else None
-    # mkstemp: random name, O_EXCL, never follows a planted symlink; mode and
-    # owner are set on the descriptor, not by path.
-    fd, name = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.{tag}-")
-    tmp = Path(name)
+    tmp = dest.with_name(f".{dest.name}.{tag}-{secrets.token_hex(8)}.tmp")
+    # Random name + O_EXCL never follows a planted symlink; mode and owner are
+    # set on the descriptor, not by path. Private until then.
+    fd = os.open(
+        tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666 if mode is None else 0o600
+    )
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
             fh.flush()
-            os.fchmod(fh.fileno(), 0o644 if st is None else st.st_mode & 0o7777)
-            if st is not None and is_root():
-                os.fchown(fh.fileno(), st.st_uid, st.st_gid)
+            if mode is not None:
+                os.fchmod(fh.fileno(), mode)
+            if owner is not None and is_root():
+                os.fchown(fh.fileno(), *owner)
             os.fsync(fh.fileno())
+    except BaseException:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
+    return tmp
+
+
+def atomic_write(
+    dest: Path, data: bytes, *, mode: int | None = None, tag: str = "evelab"
+) -> None:
+    """Replace ``dest`` with ``data`` atomically, keeping its mode and owner.
+
+    The owner is copied only when running as root, so EVE (``www-data``) can
+    still save the file afterwards. A new file gets the umask-derived mode.
+    An explicit ``mode`` (``0o600`` for secrets) is for files private to the
+    caller: it wins over the old mode, and the old owner is not copied.
+    """
+    owner = None
+    if mode is None and dest.exists():
+        st = dest.stat()
+        mode, owner = st.st_mode & 0o7777, (st.st_uid, st.st_gid)
+    tmp = stage_write(dest, data, mode=mode, owner=owner, tag=tag)
+    try:
         os.replace(tmp, dest)
     except BaseException:
         with contextlib.suppress(OSError):

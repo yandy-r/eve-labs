@@ -14,6 +14,7 @@ from collections.abc import Iterable
 from ipaddress import IPv4Address, IPv4Network
 from typing import TYPE_CHECKING, Any
 
+from evelab.common.textutil import parse_ipv4
 from evelab.common.tomlw import TomlValue
 
 from ..model import Analysis, Fact
@@ -108,10 +109,8 @@ def gate_question(
 
 
 def parse_ip(value: object) -> IPv4Address | None:
-    try:
-        return IPv4Address(str(value).strip())
-    except ValueError:
-        return None
+    """:func:`parse_ipv4` for option values: any type, blanks stripped."""
+    return parse_ipv4(str(value).strip())
 
 
 def opt_ip(opts: dict[str, TomlValue], key: str) -> IPv4Address | None:

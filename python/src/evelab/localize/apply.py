@@ -55,7 +55,15 @@ from typing import Any, Literal
 
 from evelab.common import hostenv
 from evelab.common.codec import apply_text_edits, decode_blob, edit_blob
-from evelab.common.fsutil import fsync_dir, is_root, sha_bytes, sha_file
+from evelab.common.fsutil import (
+    atomic_write,
+    fsync_dir,
+    is_root,
+    sha_bytes,
+    sha_file,
+    stage_write,
+)
+from evelab.common.labfiles import git_top, tracked_labs
 from evelab.common.labvalidate import structural_problems
 from evelab.common.unl import (
     RawBlob,
@@ -76,7 +84,7 @@ from .errors import (
 )
 from .manifest import find_for as find_manifest
 from .model import Edit, Finding, Plan, TextEdit
-from .stores import find_sidecar_dirs
+from .stores import SIDECAR_RE, find_sidecar_dirs
 
 __all__ = [
     "ApplyOptions",
@@ -99,7 +107,6 @@ __all__ = [
 
 JOURNAL_SCHEMA = 1
 BLOCKING = ("conflict", "blocker", "error")
-_SIDECAR_RE = re.compile(r"^(\d+)_(.+)\.txt$")
 _LAB_TAG = re.compile(rb"<lab(?=[\s/>])[^>]*>")
 _ID_ATTR = re.compile(rb"(?<=\s)id\s*=\s*(?:\"([^\"<]*)\"|'([^'<]*)')")
 
@@ -238,19 +245,10 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
         return None
 
 
-def _git_root(start: Path) -> Path | None:
-    res = _git(
-        start if start.is_dir() else start.parent, "rev-parse", "--show-toplevel"
-    )
-    if res is None or res.returncode != 0 or not res.stdout.strip():
-        return None
-    return Path(res.stdout.strip()).resolve()
-
-
 def _repo_root(opts: ApplyOptions, near: Path | None = None) -> Path | None:
     if opts.repo_root is not None:
         return Path(opts.repo_root).resolve()
-    return _git_root(near or Path.cwd())
+    return git_top(near or Path.cwd())
 
 
 def _state_dir(opts: ApplyOptions, near: Path | None = None) -> Path:
@@ -342,12 +340,7 @@ def _read_json(path: Path, default: Any) -> Any:
 def _write_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(text)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, path)
+    atomic_write(path, text.encode("utf-8"), tag="localize")
 
 
 def load_journal(opts: ApplyOptions) -> dict[str, Any]:
@@ -725,7 +718,7 @@ def _mirror_findings(changes: Changes) -> list[Finding]:
         if not d.is_dir():
             continue
         for p in sorted(d.iterdir()):
-            m = _SIDECAR_RE.match(p.name)
+            m = SIDECAR_RE.match(p.name)
             if not p.is_file() or m is None or names.get(m.group(1)) != m.group(2):
                 continue
             fc = touched.get(_key(p))
@@ -769,11 +762,7 @@ def _peers(plan: Plan, opts: ApplyOptions, dest: Path) -> list[Path]:
         peers = [Path(p) for p in opts.check_labs_peers]
     else:
         root = _repo_root(opts, Path(plan.lab).parent)
-        res = _git(root, "ls-files", "-z", "--", "*.unl") if root else None
-        if root is None or res is None or res.returncode != 0:
-            peers = []
-        else:
-            peers = [root / p for p in res.stdout.split("\0") if p]
+        peers = tracked_labs(root) if root else []
     drop = [dest] if opts.out_dir is not None else [Path(plan.lab), dest]
     return [p for p in peers if p.is_file() and not any(_same(p, d) for d in drop)]
 
@@ -1111,7 +1100,11 @@ def _write_temp(
     owner: tuple[int, int] | None,
     run_id: str,
 ) -> Path:
-    """Temp file next to ``dest`` with ``data`` fsynced, mode and owner applied.
+    """:func:`stage_write` for ``dest``, creating its directories first.
+
+    ``atomic_write`` does not fit here: a lab and its sidecars commit together,
+    so every temp is written and read back before the first ``os.replace``, and
+    mode/owner come from the source (copy mode) or the journal (restore).
 
     Directories created for ``dest`` (copy mode) get ``owner`` too when running
     as root, so EVE (``www-data``) can save into a fresh ``--out`` tree.
@@ -1121,21 +1114,13 @@ def _write_temp(
     if missing and owner is not None and is_root():
         for d in missing:
             os.chown(d, *owner)
-    tmp = dest.with_name(f".{dest.name}.{run_id}.localize-tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    try:
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(data)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.chmod(tmp, 0o644 if mode is None else mode)
-        if owner is not None and is_root():
-            os.chown(tmp, *owner)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            tmp.unlink()
-        raise
-    return tmp
+    return stage_write(
+        dest,
+        data,
+        mode=0o644 if mode is None else mode,
+        owner=owner,
+        tag=f"localize-{run_id}",
+    )
 
 
 def _backup_rel(path: Path, root: Path | None) -> Path:

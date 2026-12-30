@@ -24,6 +24,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from evelab.common import tomlw
+from evelab.common.textutil import parse_ipv4
 from evelab.common.tomlschema import TableReader, parse_address, parse_network
 from evelab.common.tomlw import TomlValue
 
@@ -770,13 +771,6 @@ def _norm_baseline(value: str) -> str:
         return text.lower().rstrip(".")
 
 
-def _ipv4(value: str) -> IPv4Address | None:
-    try:
-        return IPv4Address(value)
-    except ValueError:
-        return None
-
-
 def discovered_baseline(seg: Segment, a: Analysis | None = None) -> Baseline:
     """Current values of a discovered segment: canonical scheme + most common label
     (+ the cloud ``type`` of its networks when ``a`` is given and uniform)."""
@@ -842,10 +836,12 @@ def _segment_counts(ix: _Index, key: str, values: Baseline) -> dict[str, int]:
         out["subnet"] = sum(
             1
             for f in facts
-            if (ip := _ipv4(f.value)) is not None and ip in subnet and ip != gateway
+            if (ip := parse_ipv4(f.value)) is not None
+            and ip in subnet
+            and ip != gateway
         )
     if values.gateway is not None:
-        out["gateway"] = sum(1 for f in facts if _ipv4(f.value) == values.gateway)
+        out["gateway"] = sum(1 for f in facts if parse_ipv4(f.value) == values.gateway)
     return out
 
 
@@ -1002,7 +998,7 @@ def _draft_params(ix: _Index, existing: list[Param], protect: Sequence) -> list[
             continue
         key, kind, group = _DRAFT_PARAMS[f.kind]
         value = ix.norm(f)
-        ip = _ipv4(value)
+        ip = parse_ipv4(value)
         if ip is not None and any(ip in net for net in protect):
             continue
         if f.kind in DOMAIN_KINDS:
@@ -1495,7 +1491,7 @@ def leak_scan(
         for p in params:
             for value in param_values[p.key]:
                 norm = _norm_baseline(value)
-                if _ipv4(norm) is not None:
+                if parse_ipv4(norm) is not None:
                     ips.add(norm)
                 elif "/" not in norm and "." in norm:
                     domains.add(norm)

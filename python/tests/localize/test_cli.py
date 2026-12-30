@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from evelab.common.checklabs import check_labs
 from evelab.common.cli import split_command
@@ -289,6 +290,22 @@ class ScanTests(TreeCase):
         code, _, err = self.t.run("discover", AZURE, "--update")
         self.assertEqual(code, 1)
         self.assertIn("no manifest", err)
+
+    def test_discover_update_as_root_keeps_mode_and_owner(self) -> None:
+        self.t.run("discover", AZURE, "--write")
+        lab = self.t.labs[AZURE]
+        path = lab.with_name(lab.stem + ".localize.toml")
+        lab.with_name(path.name + ".draft").rename(path)
+        path.chmod(0o664)
+        st = path.stat()
+        with (
+            mock.patch("evelab.common.fsutil.is_root", return_value=True),
+            mock.patch("evelab.common.fsutil.os.fchown") as chown,
+        ):
+            code, out, err = self.t.run("discover", AZURE, "--update")
+        self.assertEqual(code, 0, out + err)
+        chown.assert_called_once_with(mock.ANY, st.st_uid, st.st_gid)
+        self.assertEqual(path.stat().st_mode & 0o7777, 0o664)
 
     def test_quit_in_interactive_session_writes_nothing(self) -> None:
         before = self.t.snapshot()

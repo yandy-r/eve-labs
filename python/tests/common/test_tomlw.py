@@ -215,6 +215,16 @@ class DumpTests(unittest.TestCase):
             tomlw.dump(target, {"a": 1}, mode=0o600)
             self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o600)
 
+    def test_mode_wins_over_the_old_mode_and_is_kept_later(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "secret.toml"
+            target.write_text("old = 1\n")
+            target.chmod(0o644)
+            tomlw.dump(target, {"a": 1}, mode=0o600)
+            self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o600)
+            tomlw.dump(target, {"a": 2})  # no mode: never widened again
+            self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o600)
+
     def test_utf8_lf(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "u.toml"

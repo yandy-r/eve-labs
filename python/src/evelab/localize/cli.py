@@ -27,7 +27,6 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import os
 import subprocess
 import sys
 from collections import Counter
@@ -39,6 +38,7 @@ from typing import Any
 from evelab.common import hostenv, labfiles
 from evelab.common.cli import Runtime as BaseRuntime
 from evelab.common.cli import common_args, emit_json, split_command
+from evelab.common.fsutil import atomic_write
 from evelab.common.paths import SCRIPTS_DIR
 from evelab.common.unl import RawLab
 
@@ -1519,25 +1519,16 @@ def cmd_discover(sess: Session) -> None:
         an = analyse(lab, previous)
         text = manifest.generate(an, previous)
         if a.update:
-            _write_text(mpath, text)
+            atomic_write(mpath, text.encode("utf-8"), tag="localize")
             shown = labfiles.rel_path(sess.root, mpath)
             ui.out(f"Updated {shown}: review the diff and commit")
         elif a.write:
             dpath = manifest.draft_path_for(path)
-            _write_text(dpath, text)
+            atomic_write(dpath, text.encode("utf-8"), tag="localize")
             shown = labfiles.rel_path(sess.root, dpath)
             ui.out(f"Wrote {shown}: review it, then rename to {mpath.name}")
         else:
             (sess.rt.stdout or sys.stdout).write(text)
-
-
-def _write_text(path: Path, text: str) -> None:
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(text, encoding="utf-8")
-    if path.exists():
-        st = path.stat()
-        os.chmod(tmp, st.st_mode & 0o7777)
-    os.replace(tmp, path)
 
 
 def cmd_explain(sess: Session) -> None:
@@ -1632,7 +1623,7 @@ def cmd_profile(sess: Session) -> None:
         text = example.example_profile_text(sess.root, _load_state(sess))
         target = sess.root / example.EXAMPLE_PROFILE
         target.parent.mkdir(parents=True, exist_ok=True)
-        _write_text(target, text)
+        atomic_write(target, text.encode("utf-8"), tag="localize")
         ui.out(f"Wrote {labfiles.rel_path(sess.root, target)}")
         return
     if a.wizard:

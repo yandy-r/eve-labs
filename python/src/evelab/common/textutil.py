@@ -48,6 +48,7 @@ __all__ = [
     "mask_prefix_as",
     "mask_render",
     "netmask_to_prefix",
+    "parse_ipv4",
     "prefix_to_hostmask",
     "prefix_to_netmask",
     "token_re",
@@ -94,6 +95,14 @@ class Ipv4Token:
     @property
     def address(self) -> IPv4Address:
         return IPv4Address(self.value)
+
+
+def parse_ipv4(value: str) -> IPv4Address | None:
+    """``value`` as an address, or ``None``; surrounding blanks are not accepted."""
+    try:
+        return IPv4Address(value)
+    except ValueError:
+        return None
 
 
 def prefix_to_netmask(prefix: int) -> str:
