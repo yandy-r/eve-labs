@@ -87,7 +87,6 @@ class PlanOptions:
     cosmetic_text: bool | None = None  # default ans.policy.cosmetic_text
     include_outliers: bool = False
     legacy_scopes: str | None = None  # leave | same (default ans.policy / ask)
-    scenarios: Collection[str] | None = None  # restrict to these scenario ids
     # Labels an earlier apply wrote into device text (state.json
     # ``baseline_text_labels`` keys): their references follow a rename even when
     # the label is not distinctive, so revert undoes exactly what apply wrote.
@@ -808,8 +807,6 @@ def _applies(sc: Any, a: Analysis, opts: PlanOptions) -> bool:
 
 def _scenario_enabled(sc: Any, a: Analysis, ans: Answers, opts: PlanOptions) -> bool:
     sid = sc.id
-    if opts.scenarios is not None and sid not in opts.scenarios:
-        return False
     if not _applies(sc, a, opts):
         return False
     if getattr(sc, "gated", False):
@@ -824,8 +821,6 @@ def collect_questions(
     opts = opts or PlanOptions()
     out: list[Question] = []
     for sc in ordered():
-        if opts.scenarios is not None and sc.id not in opts.scenarios:
-            continue
         if not _applies(sc, a, opts):
             continue
         out.extend(sc.questions(a, opts.manifest, ans))

@@ -353,7 +353,6 @@ class SiteRoutesTest(unittest.TestCase):
             plan = planner.build_plan(
                 a,
                 Profile(site_routes={sk: []}),
-                planner.PlanOptions(scenarios=["site_routes"]),
             )
         self.assertIn("ROUTE_DELETE_UNSUPPORTED", {f.code for f in plan.findings})
         self.assertTrue(plan.blocked)
@@ -654,9 +653,7 @@ class SecretsTest(unittest.TestCase):
 
     def test_psk_only_plan_and_redaction(self) -> None:
         a = real(disco.AZURE)
-        plan = planner.build_plan(
-            a, secrets_answers(a.lab, "psk"), planner.PlanOptions(scenarios=["secrets"])
-        )
+        plan = planner.build_plan(a, secrets_answers(a.lab, "psk"))
         edits = edits_of(plan, "secrets/")
         self.assertTrue(edits)
         self.assertTrue(all(e.secret for e in edits))

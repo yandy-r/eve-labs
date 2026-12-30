@@ -139,7 +139,6 @@ class Profile:
     secrets: dict[str, SecretRef] = field(default_factory=dict)
     policy: Policy = field(default_factory=Policy)
     labs: dict[str, LabOverride] = field(default_factory=dict)
-    sources: list[Path] = field(default_factory=list, compare=False)
 
     def segment_answer(
         self, site_key: str, lab_id: str | None = None, segment_key: str | None = None
@@ -221,7 +220,6 @@ def load_profile(paths: list[Path]) -> Profile:
         _build(raw, str(path), check_refs=False)
         _deep_merge(merged, raw)
     profile = _build(merged, "profile", check_refs=True)
-    profile.sources = [Path(p) for p in paths]
     return profile
 
 

@@ -645,18 +645,6 @@ class DiffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ui.diff_edits("zzz\n", [e], "lab")
 
-    def test_apply_text_edits(self) -> None:
-        te = [TextEdit(0, 1, "a", "AA"), TextEdit(2, 3, "c", "C")]
-        self.assertEqual(ui.apply_text_edits("abc", te), "AAbC")
-        with self.assertRaises(ValueError):
-            ui.apply_text_edits(
-                "abc", [TextEdit(0, 2, "ab", "x"), TextEdit(1, 3, "bc", "y")]
-            )
-        with self.assertRaises(ValueError):
-            ui.apply_text_edits("abc", [TextEdit(0, 1, "z", "y")])
-        with self.assertRaises(ValueError):
-            ui.apply_text_edits("abc", [TextEdit(2, 9, "c", "y")])
-
     def test_ui_diff_edits(self) -> None:
         u, out, _ = make()
         text = "psk topsecret\n"

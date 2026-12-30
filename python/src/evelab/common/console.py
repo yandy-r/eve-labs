@@ -403,9 +403,6 @@ class Console:
         if self.verbosity >= 0:
             self._write(self.stdout, text + "\n")
 
-    def info(self, text: str = "") -> None:
-        self.out(text)
-
     def lines(self, lines: Iterable[str]) -> None:
         for line in lines:
             self.out(line)

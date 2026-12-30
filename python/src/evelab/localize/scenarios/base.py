@@ -150,9 +150,6 @@ def _parse_cidr(s: str) -> IPv4Network:
     net = ip_network(s.strip(), strict=False)
     if not isinstance(net, IPv4Network):
         raise ValueError("IPv6 is not supported")
-    if str(net) != s.strip() and "/" in s:
-        # host bits set: accept, but the stored value is the network
-        pass
     return net
 
 

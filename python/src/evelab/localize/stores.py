@@ -583,8 +583,6 @@ def load_texts(
     lab: RawLab,
     nodes: Mapping[str, Node] | None = None,
     manifest: Manifest | None = None,
-    *,
-    textobjects: bool = True,
 ) -> tuple[list[ConfigText], list[Finding]]:
     """All config texts of ``lab`` (embedded, textobjects, sidecars) + findings.
 
@@ -596,7 +594,6 @@ def load_texts(
     findings: list[Finding] = []
     embedded = _embedded(lab, nodes, manifest, findings)
     texts = list(embedded)
-    if textobjects:
-        texts.extend(_textobjects(lab, findings))
+    texts.extend(_textobjects(lab, findings))
     texts.extend(_sidecars(lab, nodes, manifest, embedded, findings))
     return texts, findings

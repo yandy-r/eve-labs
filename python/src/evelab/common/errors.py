@@ -56,13 +56,6 @@ class PreconditionError(EveLabError):
     exit_code = 4
 
 
-class BlockedError(EveLabError):
-    """The plan has blockers (e.g. an edit hits protected inventory)."""
-
-    code = "BLOCKED"
-    exit_code = 2
-
-
 class ConflictError(EveLabError):
     """Overlapping or stale edits."""
 

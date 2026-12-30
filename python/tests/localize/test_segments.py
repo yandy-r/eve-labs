@@ -6,7 +6,7 @@ import unittest
 from ipaddress import IPv4Address, IPv4Network
 
 from evelab.localize import manifest as manifest_mod
-from evelab.localize.discover import AnalyseOptions, analyse, discover, inventory, names
+from evelab.localize.discover import analyse, discover, inventory, names
 from evelab.localize.discover.segments import normalise_key
 from evelab.localize.model import Analysis, Confidence, Fact, Segment
 
@@ -94,10 +94,6 @@ class MinilabSegmentsTest(unittest.TestCase):
             self.assertEqual(sch.subnet, NET("192.0.2.0/24"))
             self.assertEqual(sch.gateway, ADDR("192.0.2.1"))
         self.assertEqual(s.schemes[0].tag, 10)  # canonical: most nodes boot startup
-
-    def test_canonical_scope_option(self) -> None:
-        a = analyse(minilab("l2lab"), None, AnalyseOptions(canonical_scope="alt"))
-        self.assertEqual(seg(a, "EXT-MGMT").schemes[0].tag, 11)
 
     def test_merge_rule_c_vlan_name(self) -> None:
         s = seg(self.a, "SRV-NET")

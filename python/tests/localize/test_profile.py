@@ -40,7 +40,6 @@ class LoadTests(unittest.TestCase):
     def test_site_fixture(self) -> None:
         p = profile.load_profile([SITE])
         self.assertEqual(p.site, "alice-homelab")
-        self.assertEqual(p.sources, [SITE])
         self.assertEqual(
             p.bridges["pnet0"],
             BridgeProfile(roles=["mgmt"], mode="untagged-only", native_vlan=1),
@@ -84,7 +83,6 @@ class LoadTests(unittest.TestCase):
 
     def test_merge_later_wins(self) -> None:
         p = profile.load_profile([SITE, OVERRIDE])
-        self.assertEqual(p.sources, [SITE, OVERRIDE])
         self.assertEqual(
             p.roles, {"mgmt": "pnet1", "inet": "pnet4", "trunk": "pnet1", "nat": "nat0"}
         )
@@ -325,8 +323,6 @@ class SaveTests(TempDirCase):
         path = self.dir / "answers.toml"
         profile.save_answers(path, p)
         again = profile.load_profile([path])
-        again.sources = []
-        p.sources = []
         self.assertEqual(again, p)
 
     def test_saved_file_is_valid_toml_with_header(self) -> None:
