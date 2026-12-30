@@ -15,6 +15,9 @@ offline with `virt-customize`, strips per-instance state with `virt-sysprep` and
 `virt-sparsify`. The output goes to `/opt/unetlab/addons/qemu/linux-ubuntu-<ver>-{server,desktop}/virtioa.qcow2`,
 with a `MANIFEST.txt` that lists the tool versions. The existing image folders are not touched.
 
+The cloud image stays in `BUILD_DIR` and is reused while it matches Ubuntu's published `SHA256SUMS`. Otherwise
+it is downloaded again, and the build stops if the new download doesn't match.
+
 | Variable          | Default                    | Purpose                                             |
 | ----------------- | -------------------------- | --------------------------------------------------- |
 | `UBUNTU_VERSION`  | `24.04`                    | Base release                                        |

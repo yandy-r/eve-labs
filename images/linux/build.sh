@@ -46,7 +46,8 @@ readonly UBUNTU_CODENAME
 readonly DISK_SIZE="${DISK_SIZE:-40G}"
 readonly BUILD_DIR="${BUILD_DIR:-/var/tmp/eve-image-build}"
 readonly EVE_QEMU_DIR="${EVE_QEMU_DIR:-/opt/unetlab/addons/qemu}"
-readonly CLOUD_IMG_URL="https://cloud-images.ubuntu.com/${UBUNTU_CODENAME}/current/${UBUNTU_CODENAME}-server-cloudimg-amd64.img"
+readonly CLOUD_IMG_NAME="${UBUNTU_CODENAME}-server-cloudimg-amd64.img"
+readonly CLOUD_IMG_DIR_URL="https://cloud-images.ubuntu.com/${UBUNTU_CODENAME}/current"
 
 # libguestfs appliance sizing: package installs are much faster with more RAM/CPUs.
 export LIBGUESTFS_BACKEND="${LIBGUESTFS_BACKEND:-direct}"
@@ -67,11 +68,40 @@ copy_manifest() {
   mv "$BUILD_DIR/lab-image-release" "$BUILD_DIR/$1.manifest"
 }
 
+has_sha256() {
+  [[ -f "$1" ]] && sha256sum --check --status <<<"$2  $1"
+}
+
+# Put the current cloud image at the given path. An interrupted download stays in the .part file,
+# so that path only ever gets a complete image; a cached one is reused only if it still matches.
+fetch_cloud_image() {
+  local cloud_img="$1" part="$1.part" sums sha256
+  log "Checking $CLOUD_IMG_DIR_URL/SHA256SUMS"
+  sums="$(curl -fsSL "$CLOUD_IMG_DIR_URL/SHA256SUMS")"
+  sha256="$(awk -v name="$CLOUD_IMG_NAME" '$2 == name || $2 == "*" name { print $1 }' <<<"$sums")"
+  if [[ -z "$sha256" ]]; then
+    echo "no checksum for $CLOUD_IMG_NAME in $CLOUD_IMG_DIR_URL/SHA256SUMS" >&2
+    return 1
+  fi
+  if has_sha256 "$cloud_img" "$sha256"; then
+    log "Using the verified cached $cloud_img"
+    return
+  fi
+
+  log "Downloading $CLOUD_IMG_DIR_URL/$CLOUD_IMG_NAME"
+  curl -fL -o "$part" "$CLOUD_IMG_DIR_URL/$CLOUD_IMG_NAME"
+  if ! has_sha256 "$part" "$sha256"; then
+    rm -f "$part"
+    echo "checksum mismatch for $CLOUD_IMG_NAME; run the build again" >&2
+    return 1
+  fi
+  mv "$part" "$cloud_img"
+}
+
 fetch_base() {
   mkdir -p "$BUILD_DIR"
   local cloud_img="$BUILD_DIR/${UBUNTU_CODENAME}-cloudimg.img"
-  log "Downloading $CLOUD_IMG_URL"
-  curl -fL --time-cond "$cloud_img" -o "$cloud_img" "$CLOUD_IMG_URL"
+  fetch_cloud_image "$cloud_img"
 
   # Grow root in place: virt-resize renumbers the partitions (/boot is sda16 on noble), and the
   # GRUB core image in the BIOS boot partition still points at the old number, so it won't boot.
