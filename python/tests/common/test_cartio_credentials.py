@@ -20,12 +20,9 @@ ACCOUNT = re.compile(
     r"^\s*(?:username|createUser|usmUser|snmp-server\s+user)\s+[\"']?(cartio[\w-]*)",
     re.IGNORECASE | re.MULTILINE,
 )
-# The user is the last argument. Match only there, so a passphrase that starts with
-# "cartio" is never taken for the account and printed.
-NET_SNMP_USER = re.compile(
-    r"\bnet-snmp-create-v3-user[ \t].*[ \t][\"']?(cartio[\w-]*)[\"']?[ \t]*(?:$|[;&|>])",
-    re.MULTILINE,
-)
+# This command always carries passwords, so any use counts. It is reported by its own
+# name; picking the user out of the arguments could print a passphrase instead.
+NET_SNMP_USER = re.compile(r"\bnet-snmp-create-v3-user\b")
 
 
 def accounts(text: str) -> list[str]:
@@ -43,11 +40,21 @@ class CartioCredentialsTest(unittest.TestCase):
             "username admin privilege 15 secret 9 x\n"
             "snmp-server group CARTIO-RO v3 priv read CARTIO-RO\n"
         )
-        self.assertEqual(accounts(text), ["cartio-ro", "cartio"] + ["cartio-snmp"] * 3)
+        self.assertEqual(
+            accounts(text),
+            [
+                "cartio-ro",
+                "cartio",
+                "cartio-snmp",
+                "cartio-snmp",
+                "net-snmp-create-v3-user",
+            ],
+        )
 
-    def test_passphrase_is_not_reported_as_an_account(self) -> None:
-        text = "net-snmp-create-v3-user -ro -a SHA -A cartio-pass -x AES -X x admin\n"
-        self.assertEqual(accounts(text), [])
+    def test_net_snmp_arguments_are_never_reported(self) -> None:
+        for auth in ("cartio-pass", "'cartio-pass;extra'"):
+            text = f"net-snmp-create-v3-user -ro -a SHA -A {auth} -x AES -X x admin\n"
+            self.assertEqual(accounts(text), ["net-snmp-create-v3-user"])
 
     def test_saved_configs_have_no_collector_accounts(self) -> None:
         lab = RawLab.from_bytes(LAB.read_bytes(), LAB)
