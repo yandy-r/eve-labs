@@ -38,9 +38,7 @@ class CartioCredentialsTest(unittest.TestCase):
             "username admin privilege 15 secret 9 x\n"
             "snmp-server group CARTIO-RO v3 priv read CARTIO-RO\n"
         )
-        self.assertEqual(
-            accounts(text), ["cartio-ro", "cartio"] + ["cartio-snmp"] * 3
-        )
+        self.assertEqual(accounts(text), ["cartio-ro", "cartio"] + ["cartio-snmp"] * 3)
 
     def test_saved_configs_have_no_collector_accounts(self) -> None:
         lab = RawLab.from_bytes(LAB.read_bytes(), LAB)
