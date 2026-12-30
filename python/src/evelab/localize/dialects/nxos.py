@@ -49,7 +49,6 @@ NXOS_RULES: tuple[PatternRule, ...] = (
         "vlan_tag",
         block="interface",
         role="encap_tag",
-        anchored_keywords=("encapsulation dot1q",),
         negative=(*NEG_TAG, "  member vni 100100", "  vn-segment 100100"),
     ),
     PatternRule(
@@ -170,7 +169,6 @@ NXOS_RULES: tuple[PatternRule, ...] = (
         r"^\s*ip name-server (?P<many>IPV4(?:[ \t]+IPV4)*)"
         r"(?:[ \t]+use-vrf[ \t]+\S+)?\s*$",
         "dns_server",
-        anchored_keywords=("ip name-server",),
         negative=("  name servers", "name servers", "vlan 100"),
     ),
     PatternRule(

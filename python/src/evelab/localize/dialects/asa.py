@@ -3,7 +3,7 @@
 Running-config text as saved by the ASA: a leading empty line, ``: ...``
 header comments, ``ip address A M `` with a trailing space, single-line
 ``route <nameif> NET MASK GW 1`` statements and ``Cryptochecksum:`` (which goes
-stale after any edit: reported as a note, never rewritten).
+stale after any edit; never rewritten).
 
 Tag-bearing syntax is only ``interface X.N`` + `` vlan N``.  IPsec peers
 used as object names (``tunnel-group 172.173.204.134``, ``group-policy ...``)
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from ..model import ConfigText, Fact, Span
+from ..model import Fact, Span
 from . import register
 from ._common import (
     ContextRule,
@@ -24,7 +24,7 @@ from ._common import (
     label_context_rules,
     line_span,
 )
-from .base import ParsedConfig, PatternRule, RuleDialect
+from .base import PatternRule, RuleDialect
 from .blocks import DEFAULT_INDENT_STARTS
 
 _OBJ = ("object_name",)
@@ -69,7 +69,6 @@ class ASA(ContextRulesMixin, StanzaDeleteMixin, RuleDialect):
             "vlan_tag",
             block="interface",
             role="encap_tag",
-            anchored_keywords=("vlan",),
             negative=(
                 "vlan 100",
                 " vlan-id 2",
@@ -196,15 +195,6 @@ class ASA(ContextRulesMixin, StanzaDeleteMixin, RuleDialect):
         r"^username \S+ password (?P<s>\S+)",
         r"\bpre-shared-key (?P<s>\S+)\s*$",
     )
-
-    def parse(self, ct: ConfigText) -> ParsedConfig:
-        parsed = super().parse(ct)
-        if any(ln.startswith("Cryptochecksum:") for ln in ct.text.splitlines()):
-            parsed.notes.append(
-                "Cryptochecksum present: it goes stale after edits "
-                "(the ASA recomputes it on 'write memory')"
-            )
-        return parsed
 
     def stanza_span(self, fact: Fact, text: str) -> Span | None:
         """A static route is one line: delete it with its terminator."""

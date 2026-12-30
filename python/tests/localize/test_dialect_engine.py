@@ -876,7 +876,6 @@ class TestRealSidecars(unittest.TestCase):
                     "f5.dns",
                     r"^tmsh modify sys dns name-servers replace-all-with \{ (?P<many>[^}]*) \}",
                     "dns_server",
-                    anchored_keywords=("name-servers replace-all-with",),
                 ),
                 PatternRule(
                     "f5.mgmt",

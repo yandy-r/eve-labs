@@ -345,7 +345,6 @@ def build_value_maps(
             )
         ):
             scopes = sorted({sc for sch in legacy for sc in sch.scopes})
-            maps.legacy_scopes[seg.key] = set(scopes)
             findings.append(
                 Finding(
                     "LEGACY_LEFT",

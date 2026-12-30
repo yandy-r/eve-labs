@@ -79,7 +79,6 @@ def xml_claims(
                 rule=f"xml.network.{attr}",
                 evidence=f"network {net_id} {attr}={ra.value!r}",
                 scenario=scenario,
-                xml=(net_id, attr),
             )
         )
     return out

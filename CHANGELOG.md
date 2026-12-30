@@ -20,6 +20,8 @@ publishes that section as the GitHub Release notes.
 
 ### Removed
 
+- The unused `empty_qemu_dirs` key in `eve-analyze inventory` output; older inventory files that
+  contain it still load.
 - pnpm scripts that duplicated the `make` lint/format/test targets (`pnpm fix-perms` stays),
   and the pass-through `make localize`, `localize-sync`, `analyze` and `analyze-scan` targets.
   Run `./scripts/eve-localize` and `./scripts/eve-analyze` directly.

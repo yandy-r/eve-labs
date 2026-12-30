@@ -110,7 +110,6 @@ class F5Tmsh(ContextRulesMixin, HostnameServiceMixin, StanzaDeleteMixin, RuleDia
             + _LIST_ACTION
             + r" \{(?P<many>[^}\n]*)\}",
             "dns_server",
-            anchored_keywords=("name-servers replace-all-with",),
             negative=("tmsh modify sys ntp servers replace-all-with { 10.1.1.1 }",),
         ),
         PatternRule(
@@ -123,7 +122,6 @@ class F5Tmsh(ContextRulesMixin, HostnameServiceMixin, StanzaDeleteMixin, RuleDia
             "f5.vlan_tag",
             _CMD + r"net vlan [\w.-]+ (?:.*? )?tag (?P<v>\d+)\b",
             "vlan_tag",
-            anchored_keywords=("net vlan", "tag"),
             negative=(
                 "tmsh create net self S address 10.1.1.1/24 vlan V allow-service none",
                 "tmsh create net route R gw 10.1.1.1 network 10.2.0.0/16",

@@ -22,7 +22,6 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual(inv.hostname, "eve2")
         self.assertIn("nxosv9k-9300v-10.5.1.F", inv.qemu_images)
         self.assertNotIn("emptyimg-1", inv.qemu_images)
-        self.assertEqual(inv.empty_qemu_dirs, ["emptyimg-1"])
         self.assertNotIn("iourc", inv.iol_images)
         self.assertEqual(inv.qemu_versions, ["2.12.0", "6.0.0"])
         self.assertIn("nxosv9k", inv.templates or [])

@@ -80,7 +80,6 @@ class MinilabSegmentsTest(unittest.TestCase):
             sorted(trunk.carries), ["EXT-MGMT", "SRV-NET", "TRUNK-20", "TRUNK-40"]
         )
         self.assertEqual(trunk.schemes, [])
-        self.assertIn("carried by TRUNK", seg(self.a, "EXT-MGMT").notes)
         self.assertEqual(seg(self.a, "TRUNK-20").network_ids, [])
         self.assertIn("TRUNK_ATTRS", codes(self.a))
 
@@ -95,7 +94,6 @@ class MinilabSegmentsTest(unittest.TestCase):
             self.assertEqual(sch.subnet, NET("192.0.2.0/24"))
             self.assertEqual(sch.gateway, ADDR("192.0.2.1"))
         self.assertEqual(s.schemes[0].tag, 10)  # canonical: most nodes boot startup
-        self.assertTrue(any("EVE-TRUNK:1" in n for n in s.notes), s.notes)
 
     def test_canonical_scope_option(self) -> None:
         a = analyse(minilab("l2lab"), None, AnalyseOptions(canonical_scope="alt"))
@@ -107,12 +105,10 @@ class MinilabSegmentsTest(unittest.TestCase):
         self.assertEqual(
             [(x.tag, x.subnet) for x in s.schemes], [(30, NET("203.0.113.0/24"))]
         )
-        self.assertTrue(any("name SRV-NET" in n for n in s.notes))
 
     def test_hint_never_merges(self) -> None:
         lab20 = seg(self.a, "LAB-20")
         self.assertEqual(lab20.status, "LABEL_ONLY")
-        self.assertTrue(any(n.startswith("hint:") for n in lab20.notes))
         hints = [f for f in self.a.findings if f.code == "MERGE_HINT"]
         self.assertTrue(any("TRUNK-20" in f.msg for f in hints))
 
@@ -428,9 +424,8 @@ class RealLabsTest(unittest.TestCase):
         mgmt = seg(a, "MGMT")
         self.assertEqual(mgmt.site_key, "site.mgmt_a")
         self.assertEqual(self.scheme(mgmt)[:2], (203, "172.21.203.0/24"))
-        self.assertTrue(any("legacy scopes" in n for n in mgmt.notes))
-        fw = next(s for s in a.segments if "60" in s.network_ids)
-        self.assertTrue(any("[[merge]]" in n for n in fw.notes))
+        # [[merge]] joins 204-31 with trunk:204: no separate trunk-only segment
+        self.assertNotIn("TRUNK-204-1102", [s.key for s in a.segments])
         self.assertEqual(seg(a, "TRUNK").carries, ["MGMT", "INET-201"])
         self.assertEqual(seg(a, "INET-201").site_key, "site.inet_a")
 

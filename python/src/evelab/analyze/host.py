@@ -78,7 +78,6 @@ class HostInventory:
     kvm: bool | None = None
     iol_license: bool | None = None
     icons: list[str] | None = None
-    empty_qemu_dirs: list[str] = field(default_factory=list)
 
     def images(self, node_type: str) -> list[str] | None:
         """Images of ``node_type`` on this host (``None``: cannot tell)."""
@@ -194,5 +193,4 @@ def probe(roots: HostRoots | None = None) -> HostInventory:
         kvm=r.dev_kvm.exists() if eve else None,
         iol_license=(addons / "iol" / "bin" / "iourc").is_file() if eve else None,
         icons=icons,
-        empty_qemu_dirs=[n for n in qemu_dirs if n not in usable],
     )
