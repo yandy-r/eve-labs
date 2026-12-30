@@ -15,12 +15,15 @@ offline with `virt-customize`, strips per-instance state with `virt-sysprep` and
 `virt-sparsify`. The output goes to `/opt/unetlab/addons/qemu/linux-ubuntu-<ver>-{server,desktop}/virtioa.qcow2`,
 with a `MANIFEST.txt` that lists the tool versions. The existing image folders are not touched.
 
-| Variable                           | Default                    | Purpose                      |
-| ---------------------------------- | -------------------------- | ---------------------------- |
-| `UBUNTU_VERSION`/`UBUNTU_CODENAME` | `24.04` / `noble`          | Base release                 |
-| `DISK_SIZE`                        | `40G`                      | Virtual disk size (thin)     |
-| `BUILD_DIR`                        | `/var/tmp/eve-image-build` | Scratch space (~30 GB)       |
-| `NODE_MAJOR`                       | `24`                       | Node.js line from NodeSource |
+| Variable          | Default                    | Purpose                                             |
+| ----------------- | -------------------------- | --------------------------------------------------- |
+| `UBUNTU_VERSION`  | `24.04`                    | Base release                                        |
+| `UBUNTU_CODENAME` | from the version           | Only needed for releases other than 24.04 and 26.04 |
+| `DISK_SIZE`       | `40G`                      | Virtual disk size (thin)                            |
+| `BUILD_DIR`       | `/var/tmp/eve-image-build` | Scratch space (~30 GB)                              |
+| `NODE_MAJOR`      | `24`                       | Node.js line from NodeSource                        |
+
+The build stops with an error if `UBUNTU_VERSION` and `UBUNTU_CODENAME` name different releases.
 
 Host requirements: `libguestfs-tools` (`virt-customize`, `virt-copy-out`, `virt-sysprep`, `virt-sparsify`)
 and internet access.

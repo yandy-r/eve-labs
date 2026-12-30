@@ -11,8 +11,38 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 readonly PROVISION_DIR="$SCRIPT_DIR/provision"
 
+# Known releases. Any other version needs an explicit UBUNTU_CODENAME.
+declare -rA CODENAMES=([24.04]=noble [26.04]=resolute)
+
+# Print the codename for a version, or fail when the given codename is another release's.
+resolve_codename() {
+  local version="$1" codename="$2" known
+  local expected="${CODENAMES[$version]:-}"
+  if [[ -n "$expected" ]]; then
+    if [[ "${codename:-$expected}" != "$expected" ]]; then
+      echo "UBUNTU_VERSION=$version is $expected, not $codename" >&2
+      return 2
+    fi
+    echo "$expected"
+    return
+  fi
+  if [[ -z "$codename" ]]; then
+    echo "set UBUNTU_CODENAME for UBUNTU_VERSION=$version (known versions: ${!CODENAMES[*]})" >&2
+    return 2
+  fi
+  for known in "${!CODENAMES[@]}"; do
+    if [[ "${CODENAMES[$known]}" == "$codename" ]]; then
+      echo "UBUNTU_CODENAME=$codename is $known, not $version" >&2
+      return 2
+    fi
+  done
+  echo "$codename"
+}
+
 readonly UBUNTU_VERSION="${UBUNTU_VERSION:-24.04}"
-readonly UBUNTU_CODENAME="${UBUNTU_CODENAME:-noble}"
+# Not `readonly X=$(...)`: that would hide a failed resolve_codename from set -e.
+UBUNTU_CODENAME="$(resolve_codename "$UBUNTU_VERSION" "${UBUNTU_CODENAME:-}")"
+readonly UBUNTU_CODENAME
 readonly DISK_SIZE="${DISK_SIZE:-40G}"
 readonly BUILD_DIR="${BUILD_DIR:-/var/tmp/eve-image-build}"
 readonly EVE_QEMU_DIR="${EVE_QEMU_DIR:-/opt/unetlab/addons/qemu}"

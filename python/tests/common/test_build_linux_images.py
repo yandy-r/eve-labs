@@ -59,18 +59,26 @@ class BuildLinuxImagesTest(unittest.TestCase):
         self.script = self.tmp / "build.sh"
         self.script.write_text(text)
 
-    def build(self, target: str, version: str, codename: str) -> None:
+    def run_build(
+        self, target: str, version: str | None, codename: str | None
+    ) -> subprocess.CompletedProcess[str]:
+        """Run the script; None leaves that variable unset."""
+        release = {"UBUNTU_VERSION": version, "UBUNTU_CODENAME": codename}
         env = {
-            **os.environ,
+            **{k: v for k, v in os.environ.items() if k not in release},
             "PATH": f"{self.tmp / 'bin'}{os.pathsep}{os.environ['PATH']}",
             "BUILD_DIR": str(self.tmp / "build"),
             "EVE_QEMU_DIR": str(self.tmp / "qemu"),
-            "UBUNTU_VERSION": version,
-            "UBUNTU_CODENAME": codename,
+            **{k: v for k, v in release.items() if v is not None},
         }
-        res = subprocess.run(
+        return subprocess.run(
             ["bash", str(self.script), target], env=env, capture_output=True, text=True
         )
+
+    def build(
+        self, target: str, version: str | None = None, codename: str | None = None
+    ) -> None:
+        res = self.run_build(target, version, codename)
         self.assertEqual(res.returncode, 0, res.stderr)
 
     def installed(self, version: str, flavor: str) -> list[str]:
@@ -102,6 +110,42 @@ class BuildLinuxImagesTest(unittest.TestCase):
             self.installed("24.04", "desktop"),
             expected_image("noble", "server", "desktop"),
         )
+
+    def test_codename_comes_from_the_version(self) -> None:
+        for version, codename in (("24.04", "noble"), ("26.04", "resolute")):
+            with self.subTest(version=version):
+                self.build("server", version)
+                self.assertEqual(
+                    self.installed(version, "server"),
+                    expected_image(codename, "server"),
+                )
+
+    def test_defaults_to_noble(self) -> None:
+        self.build("server")
+        self.assertEqual(
+            self.installed("24.04", "server"), expected_image("noble", "server")
+        )
+
+    def test_other_release_builds_with_an_explicit_codename(self) -> None:
+        self.build("server", "22.04", "jammy")
+        self.assertEqual(
+            self.installed("22.04", "server"), expected_image("jammy", "server")
+        )
+
+    def test_rejects_version_and_codename_that_do_not_agree(self) -> None:
+        for version, codename, error in (
+            ("26.04", "noble", "UBUNTU_VERSION=26.04 is resolute, not noble"),
+            ("24.04", "jammy", "UBUNTU_VERSION=24.04 is noble, not jammy"),
+            (None, "resolute", "UBUNTU_VERSION=24.04 is noble, not resolute"),
+            ("22.04", "noble", "UBUNTU_CODENAME=noble is 24.04, not 22.04"),
+            ("22.04", None, "set UBUNTU_CODENAME for UBUNTU_VERSION=22.04"),
+        ):
+            with self.subTest(version=version, codename=codename):
+                res = self.run_build("server", version, codename)
+                self.assertEqual(res.returncode, 2, res.stderr)
+                self.assertIn(error, res.stderr)
+                self.assertFalse((self.tmp / "build").exists())
+                self.assertFalse((self.tmp / "qemu").exists())
 
 
 if __name__ == "__main__":
