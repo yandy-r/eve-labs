@@ -387,7 +387,7 @@
       "scenario": "secrets",
       "notes": [
         "the old value remains in git history; rotate it wherever it is used",
-        "18 hashed/encrypted value(s) are never replaced"
+        "12 hashed/encrypted value(s) are never replaced"
       ],
       "answered": false,
       "answer": null
@@ -415,7 +415,7 @@
     {
       "code": "SECRET_COMMITTED",
       "severity": "warn",
-      "msg": "startup:startup node 3: 4 committed secret(s)",
+      "msg": "startup:startup node 3: 2 committed secret(s)",
       "refs": [
         "node:3"
       ]
@@ -423,7 +423,7 @@
     {
       "code": "SECRET_COMMITTED",
       "severity": "warn",
-      "msg": "startup:startup node 4: 4 committed secret(s)",
+      "msg": "startup:startup node 4: 3 committed secret(s)",
       "refs": [
         "node:4"
       ]
@@ -431,7 +431,7 @@
     {
       "code": "SECRET_COMMITTED",
       "severity": "warn",
-      "msg": "startup:startup node 8: 3 committed secret(s)",
+      "msg": "startup:startup node 8: 2 committed secret(s)",
       "refs": [
         "node:8"
       ]
@@ -439,7 +439,7 @@
     {
       "code": "SECRET_COMMITTED",
       "severity": "warn",
-      "msg": "startup:startup node 15: 3 committed secret(s)",
+      "msg": "startup:startup node 15: 2 committed secret(s)",
       "refs": [
         "node:15"
       ]
@@ -447,7 +447,7 @@
     {
       "code": "SECRET_COMMITTED",
       "severity": "warn",
-      "msg": "startup:startup node 9: 3 committed secret(s)",
+      "msg": "startup:startup node 9: 2 committed secret(s)",
       "refs": [
         "node:9"
       ]
