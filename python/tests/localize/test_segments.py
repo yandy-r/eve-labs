@@ -424,6 +424,8 @@ class RealLabsTest(unittest.TestCase):
         mgmt = seg(a, "MGMT")
         self.assertEqual(mgmt.site_key, "site.mgmt_a")
         self.assertEqual(self.scheme(mgmt)[:2], (203, "172.21.203.0/24"))
+        # [[merge]] joins 204-31 with trunk:204: no separate trunk-only segment
+        self.assertNotIn("TRUNK-204-1102", [s.key for s in a.segments])
         self.assertEqual(seg(a, "TRUNK").carries, ["MGMT", "INET-201"])
         self.assertEqual(seg(a, "INET-201").site_key, "site.inet_a")
 
