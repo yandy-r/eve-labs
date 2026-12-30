@@ -7,28 +7,24 @@ against the values read from the facts.
 
 from __future__ import annotations
 
-import atexit
 import json
-import shutil
-import tempfile
 import unittest
 from ipaddress import IPv4Address, IPv4Network
-from pathlib import Path
 from unittest import mock
 
 from evelab.common.unl import RawLab
-from evelab.localize import apply, dialects, planner
+from evelab.localize import dialects, planner
 from evelab.localize.dialects.base import RenderCtx
 from evelab.localize.discover import analyse
 from evelab.localize.model import Analysis, Fact, Plan, Span, Store
-from evelab.localize.profile import LabOverride, Profile, ScenarioAnswer, SecretRef
+from evelab.localize.profile import LabOverride, Profile, ScenarioAnswer
 from evelab.localize.scenarios import PARAM_KINDS, SCENARIOS, apply_answer, load_builtin
 from evelab.localize.scenarios.azure_s2s import (
     AzureS2SScenario,
     _offset_map,
     find_azure,
 )
-from evelab.localize.scenarios.base import Question, ValueMaps
+from evelab.localize.scenarios.base import ValueMaps
 from evelab.localize.scenarios.bgp_upstream import (
     BgpUpstreamScenario,
     community_map,
@@ -44,41 +40,11 @@ from evelab.localize.scenarios.site_routes import (
 )
 
 from . import disco
+from .disco import azure_answers, copy_real, qmap, real_analysis, write_changes
 
 NET = IPv4Network
 ADDR = IPv4Address
 EXTRA = ("services", "site_routes", "bgp_upstream", "azure_s2s", "secrets")
-
-
-def real(stem: str) -> Analysis:
-    d = disco.real(stem)
-    if d is None:
-        raise unittest.SkipTest(f"{stem} lab not present")
-    return d.analysis
-
-
-def copy_real(stem: str) -> Path:
-    src = disco.real_path(stem)
-    if src is None:
-        raise unittest.SkipTest(f"{stem} lab not present")
-    tmp = Path(tempfile.mkdtemp(prefix="evelab-localize-t17-"))
-    atexit.register(shutil.rmtree, tmp, True)  # suite-wide temp copy
-    dst = tmp / src.name
-    shutil.copyfile(src, dst)
-    for d in src.parent.iterdir():
-        if d.is_dir() and d.name.startswith(src.stem) and d.name.endswith("_cfgs"):
-            shutil.copytree(d, tmp / d.name)
-    return dst
-
-
-def write_changes(plan: Plan, lab: RawLab) -> None:
-    ch = apply.build_changes(plan, apply.ApplyOptions(), lab=lab)
-    for fc in ch.files:
-        fc.dest.write_bytes(fc.after)
-
-
-def qmap(questions: list[Question]) -> dict[str, Question]:
-    return {q.id: q for q in questions}
 
 
 def site_key(a: Analysis, key: str) -> str:
@@ -154,7 +120,7 @@ class RegistryTest(unittest.TestCase):
 
 class ServicesTest(unittest.TestCase):
     def test_questions_sdwan(self) -> None:
-        a = real(disco.SDWAN)
+        a = real_analysis(disco.SDWAN)
         qs = qmap(ServicesScenario().questions(a, None, Profile()))
         for qid in (
             "services/dns:1.1.1.1",
@@ -184,7 +150,7 @@ class ServicesTest(unittest.TestCase):
         self.assertIsNotNone(qs["services/dns:1.1.1.1"].validate("", Profile()))
 
     def test_map_default_and_setter(self) -> None:
-        a = real(disco.SDWAN)
+        a = real_analysis(disco.SDWAN)
         prof = Profile(maps={"dns": {"1.1.1.1": "9.9.9.9"}})
         qs = qmap(ServicesScenario().questions(a, None, prof))
         q = qs["services/dns:1.1.1.1"]
@@ -197,7 +163,7 @@ class ServicesTest(unittest.TestCase):
         self.assertIsNotNone(apply_answer(ans, q, "not a host!"))
 
     def test_plan_domain_rename_is_anchored(self) -> None:
-        a = real(disco.SDWAN)
+        a = real_analysis(disco.SDWAN)
         maps = ValueMaps(services={("domain", "netlab.local"): "lab.example.net"})
         frag = ServicesScenario().plan(a, Profile(), maps)
         self.assertTrue(frag.claims)
@@ -211,7 +177,7 @@ class ServicesTest(unittest.TestCase):
         self.assertFalse(plans & set(pls))
 
     def test_search_drop_and_refusals(self) -> None:
-        a = real(disco.SDWAN)
+        a = real_analysis(disco.SDWAN)
         maps = ValueMaps(services={("domain", "yandy.dev"): ""})
         frag = ServicesScenario().plan(a, Profile(), maps)
         self.assertTrue(frag.claims)
@@ -219,7 +185,7 @@ class ServicesTest(unittest.TestCase):
             self.assertEqual(c.new, "")
             self.assertEqual(c.old.strip(), "yandy.dev")
         # junos: plsnetlab.local is a domain-name and a single-entry domain-search
-        j = real(disco.JUNOS)
+        j = real_analysis(disco.JUNOS)
         frag = ServicesScenario().plan(
             j, Profile(), ValueMaps(services={("domain", "plsnetlab.local"): ""})
         )
@@ -269,20 +235,20 @@ class ServicesTest(unittest.TestCase):
 
 class SiteRoutesTest(unittest.TestCase):
     def test_discovery_azure_and_sdwan(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         routes = site_routes(a)
         self.assertEqual(list(routes), ["MGMT-104"])
         nets = sorted({str(r.net) for r in routes["MGMT-104"]})
         self.assertEqual(nets, ["10.100.0.0/16", "10.25.0.0/16"])
         # the default route and the /32 host route to the Azure peer are excluded
         self.assertNotIn("172.173.204.134/32", nets)
-        s = real(disco.SDWAN)
+        s = real_analysis(disco.SDWAN)
         nets = sorted({str(r.net) for r in site_routes(s)["MGMT-204"]})
         self.assertEqual(nets, ["10.100.0.0/16", "10.25.0.0/21", "192.168.0.0/24"])
         self.assertEqual(set(site_routes(s)), {"MGMT-204"})
 
     def test_question(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         qs = qmap(SiteRoutesScenario().questions(a, None, Profile()))
         sk = site_key(a, "MGMT-104")
         q = qs[f"{sk}/site_routes"]
@@ -346,7 +312,7 @@ class SiteRoutesTest(unittest.TestCase):
         self.assertEqual(planner.enabled_edits(plan2), [])
 
     def test_delete_unsupported_is_blocker(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         sk = site_key(a, "MGMT-104")
         asa = type(dialects.get("asa"))
         with mock.patch.object(asa, "supports_stanza_delete", False, create=True):
@@ -371,7 +337,7 @@ def bgp_answers(lab: RawLab, **options: object) -> Profile:
 
 class BgpUpstreamTest(unittest.TestCase):
     def test_detection_junos(self) -> None:
-        a = real(disco.JUNOS)
+        a = real_analysis(disco.JUNOS)
         ups = find_upstreams(a)
         self.assertEqual(sorted(u.node_id for u in ups), ["18", "9"])
         u9 = next(u for u in ups if u.node_id == "9")
@@ -385,10 +351,10 @@ class BgpUpstreamTest(unittest.TestCase):
             ["172.31.255.0/24", "192.168.64.0/18", "192.168.128.0/17"],
         )
         for stem in (disco.AZURE, disco.SDWAN):
-            self.assertEqual(find_upstreams(real(stem)), [])
+            self.assertEqual(find_upstreams(real_analysis(stem)), [])
 
     def test_questions(self) -> None:
-        a = real(disco.JUNOS)
+        a = real_analysis(disco.JUNOS)
         qs = qmap(BgpUpstreamScenario().questions(a, None, Profile()))
         gate = qs["bgp_upstream/enabled"]
         self.assertEqual(
@@ -427,7 +393,7 @@ class BgpUpstreamTest(unittest.TestCase):
         self.assertIsNone(community_map("4279500901", 65300, 4200000000))
 
     def test_gate_off_no_edits(self) -> None:
-        a = real(disco.JUNOS)
+        a = real_analysis(disco.JUNOS)
         ans = bgp_answers(a.lab, peer_as="64999")
         ans.labs[a.lab.lab_id].scenarios["bgp_upstream"].enabled = None
         plan = planner.build_plan(a, ans)
@@ -473,19 +439,9 @@ class BgpUpstreamTest(unittest.TestCase):
 NEW_PSK = "Test-Psk-0123"
 
 
-def azure_answers(lab: RawLab, psk: bool = True, **options: object) -> Profile:
-    ans = Profile()
-    ans.labs[lab.lab_id] = LabOverride(
-        scenarios={"azure_s2s": ScenarioAnswer(enabled=True, options=dict(options))}
-    )
-    if psk:
-        ans.secrets["azure_s2s.psk"] = SecretRef(value=NEW_PSK)
-    return ans
-
-
 class AzureS2STest(unittest.TestCase):
     def test_detection(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         found = find_azure(a)
         self.assertEqual(len(found), 1)
         az = found[0]
@@ -496,10 +452,10 @@ class AzureS2STest(unittest.TestCase):
         self.assertEqual((az.local_asn, az.azure_asn), (65101, 65100))
         self.assertEqual(len(az.psk_facts), 2)
         for stem in (disco.JUNOS, disco.SDWAN):
-            self.assertEqual(find_azure(real(stem)), [])
+            self.assertEqual(find_azure(real_analysis(stem)), [])
 
     def test_questions_and_validators(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         qs = qmap(AzureS2SScenario().questions(a, None, Profile()))
         self.assertEqual(
             set(qs),
@@ -545,8 +501,8 @@ class AzureS2STest(unittest.TestCase):
         self.assertEqual(m[ADDR("169.254.21.2")], ADDR("169.254.21.1"))  # swap
 
     def test_gate_off_no_edits(self) -> None:
-        a = real(disco.AZURE)
-        ans = azure_answers(a.lab, peer_ip="198.51.100.7")
+        a = real_analysis(disco.AZURE)
+        ans = azure_answers(a.lab, NEW_PSK, peer_ip="198.51.100.7")
         ans.labs[a.lab.lab_id].scenarios["azure_s2s"].enabled = False
         plan = planner.build_plan(a, ans)
         self.assertEqual(edits_of(plan, "azure_s2s/"), [])
@@ -559,9 +515,9 @@ class AzureS2STest(unittest.TestCase):
             "local_asn": "65010",
             "azure_asn": "65515",
         }
-        secrets_before = secret_values(real(disco.AZURE))
+        secrets_before = secret_values(real_analysis(disco.AZURE))
         plan, plan2, a2 = roundtrip(
-            disco.AZURE, lambda a, lab: azure_answers(lab, **opts)
+            disco.AZURE, lambda a, lab: azure_answers(lab, NEW_PSK, **opts)
         )
         self.assertFalse(plan.blocked, plan.findings)
         edits = edits_of(plan, "azure_s2s/")
@@ -610,7 +566,7 @@ def secrets_answers(lab: RawLab, choice: str) -> Profile:
 
 class SecretsTest(unittest.TestCase):
     def test_question(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         qs = qmap(SecretsScenario().questions(a, None, Profile()))
         q = qs["secrets/placeholders"]
         self.assertEqual((q.group, q.kind, q.default), ("H Secrets", "choice", "none"))
@@ -652,7 +608,7 @@ class SecretsTest(unittest.TestCase):
             self.assertEqual(classify(text, f), name, text)
 
     def test_psk_only_plan_and_redaction(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         plan = planner.build_plan(a, secrets_answers(a.lab, "psk"))
         edits = edits_of(plan, "secrets/")
         self.assertTrue(edits)
@@ -670,7 +626,7 @@ class SecretsTest(unittest.TestCase):
 
     def test_azure_psk_wins_and_rerun(self) -> None:
         def make(a: Analysis, lab: RawLab) -> Profile:
-            ans = azure_answers(lab)
+            ans = azure_answers(lab, NEW_PSK)
             ans.labs[lab.lab_id].scenarios["secrets"] = ScenarioAnswer(
                 options={"placeholders": "all"}
             )
@@ -687,7 +643,7 @@ class SecretsTest(unittest.TestCase):
 
 class RenderCtxSanityTest(unittest.TestCase):
     def test_asa_route_stanza_is_one_line(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         f = next(
             f
             for f in a.facts.values()

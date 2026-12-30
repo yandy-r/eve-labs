@@ -68,6 +68,22 @@ def minilab_names() -> list[str]:
     )
 
 
+def temp_lab_copy(src: Path, stem: str) -> Path:
+    """Copy lab file ``src`` into a fresh temp dir and return the path of ``<stem>.unl``.
+
+    Every ``<stem>*_cfgs`` sidecar directory next to ``src`` is copied along.  The temp
+    dir is removed at interpreter exit.
+    """
+    tmp = Path(tempfile.mkdtemp(prefix=f"evelab-localize-{stem}-"))
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
+    dest = tmp / f"{stem}.unl"
+    shutil.copyfile(src, dest)
+    for d in src.parent.iterdir():
+        if d.is_dir() and d.name.startswith(stem) and d.name.endswith("_cfgs"):
+            shutil.copytree(d, tmp / d.name)
+    return dest
+
+
 def minilab_path(stem: str) -> Path:
     """Copy a minilab into a fresh temp dir and return the path of ``<stem>.unl``.
 
@@ -80,14 +96,7 @@ def minilab_path(stem: str) -> Path:
     src = MINILABS / f"{stem}.unl.fixture"
     if not src.is_file():
         raise FileNotFoundError(src)
-    tmp = Path(tempfile.mkdtemp(prefix=f"evelab-localize-minilab-{stem}-"))
-    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
-    dest = tmp / f"{stem}.unl"
-    shutil.copyfile(src, dest)
-    for d in MINILABS.iterdir():
-        if d.is_dir() and d.name.startswith(stem) and d.name.endswith("_cfgs"):
-            shutil.copytree(d, tmp / d.name)
-    return dest
+    return temp_lab_copy(src, stem)
 
 
 def minilab(stem: str) -> RawLab:

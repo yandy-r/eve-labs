@@ -21,7 +21,7 @@ from functools import cache
 from evelab.localize import answers, manifest, planner, ui
 from evelab.localize.discover import analyse
 from evelab.localize.model import Analysis
-from evelab.localize.profile import LabOverride, Profile, ScenarioAnswer
+from evelab.localize.profile import Profile
 from evelab.localize.scenarios import PARAM_KINDS, apply_answer
 from evelab.localize.scenarios.azure_s2s import AzureS2SScenario
 from evelab.localize.scenarios.base import ValueMaps
@@ -29,15 +29,9 @@ from evelab.localize.scenarios.secrets import SecretsScenario
 from evelab.localize.scenarios.services import ServicesScenario
 
 from . import disco
+from .disco import azure_answers, qmap, real_analysis
 from .labfiles import read_real
 from .test_cli import SDWAN, TreeCase
-
-
-def real(stem: str) -> Analysis:
-    d = disco.real(stem)
-    if d is None:
-        raise unittest.SkipTest(f"{stem} lab not present")
-    return d.analysis
 
 
 @cache
@@ -46,10 +40,6 @@ def real_with_manifest(stem: str) -> Analysis:
     if path is None:
         raise unittest.SkipTest(f"{stem} lab not present")
     return analyse(read_real(path), manifest.find_for(path))
-
-
-def qmap(questions: list) -> dict:
-    return {q.id: q for q in questions}
 
 
 # --------------------------------------------------------------------------- #
@@ -113,7 +103,7 @@ class SwapApplyTest(TreeCase):
 
 class InternalServicesTest(unittest.TestCase):
     def test_sdwan_hub_loopback_probe_not_asked_or_rewritten(self) -> None:
-        a = real(disco.SDWAN)
+        a = real_analysis(disco.SDWAN)
         qs = qmap(ServicesScenario().questions(a, None, Profile()))
         self.assertNotIn("services/probe:10.200.255.251", qs)
         self.assertIn("services/probe:8.8.8.8", qs)
@@ -159,7 +149,7 @@ class ServiceValidationTest(unittest.TestCase):
             self.assertIsNone(kind.validate(ok, Profile()), ok)
 
     def test_junos_prompts(self) -> None:
-        a = real(disco.JUNOS)
+        a = real_analysis(disco.JUNOS)
         qs = qmap(ServicesScenario().questions(a, None, Profile()))
         ans = Profile()
         err = apply_answer(ans, qs["services/dns:1.1.1.1"], "dns.example.com")
@@ -171,13 +161,13 @@ class ServiceValidationTest(unittest.TestCase):
         self.assertEqual(ans.maps, {"dns": {"1.1.1.1": "9.9.9.9"}})
 
     def test_fortios_only_group_accepts_host_names(self) -> None:
-        a = real(disco.SDWAN)
+        a = real_analysis(disco.SDWAN)
         qs = qmap(ServicesScenario().questions(a, None, Profile()))
         q = qs["services/ntp:pool.ntp.org"]
         self.assertIsNone(apply_answer(Profile(), q, "time.example.net"))
 
     def test_profile_map_domain_address_is_dropped(self) -> None:
-        a = real(disco.JUNOS)
+        a = real_analysis(disco.JUNOS)
         maps = ValueMaps(services={("domain", "netlab.local"): "9.9.9.9"})
         frag = ServicesScenario().plan(a, Profile(), maps)
         self.assertEqual(frag.claims, [])
@@ -188,17 +178,9 @@ class ServiceValidationTest(unittest.TestCase):
 # azure ASN collision / private gateway
 
 
-def azure_answers(a: Analysis, **options: object) -> Profile:
-    ans = Profile()
-    ans.labs[a.lab.lab_id] = LabOverride(
-        scenarios={"azure_s2s": ScenarioAnswer(enabled=True, options=dict(options))}
-    )
-    return ans
-
-
 class AzureAsnTest(unittest.TestCase):
     def test_prompt_validators(self) -> None:
-        a = real(disco.AZURE)  # local 65101, Azure 65100
+        a = real_analysis(disco.AZURE)  # local 65101, Azure 65100
         qs = qmap(AzureS2SScenario().questions(a, None, Profile()))
         local, azure = qs["azure_s2s/local_asn"], qs["azure_s2s/azure_asn"]
         self.assertIsNotNone(local.validate("65100", Profile()))
@@ -208,20 +190,20 @@ class AzureAsnTest(unittest.TestCase):
         self.assertIsNone(azure.validate("65515", Profile()))  # Azure's default
         self.assertIsNotNone(azure.validate("65516", Profile()))
         # an answered Azure ASN wins over the discovered one
-        ans = azure_answers(a, azure_asn="65010")
+        ans = azure_answers(a.lab, azure_asn="65010")
         self.assertIsNotNone(local.validate("65010", ans))
         self.assertIsNone(local.validate("65100", ans))
 
     def test_plan_blocks_equal_asns(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         plan = planner.build_plan(
-            a, azure_answers(a, local_asn="65100", peer_ip="10.1.1.1")
+            a, azure_answers(a.lab, local_asn="65100", peer_ip="10.1.1.1")
         )
         codes = {f.code: f.severity for f in plan.findings}
         self.assertEqual(codes.get("AZURE_ASN_EQUAL"), "blocker")
         self.assertEqual(codes.get("AZURE_PEER_PRIVATE"), "warn")
         self.assertTrue(plan.blocked)
-        ok = planner.build_plan(a, azure_answers(a, local_asn="65010"))
+        ok = planner.build_plan(a, azure_answers(a.lab, local_asn="65010"))
         self.assertNotIn("AZURE_ASN_EQUAL", {f.code for f in ok.findings})
         self.assertFalse(ok.blocked, ok.findings)
 
@@ -232,7 +214,7 @@ class AzureAsnTest(unittest.TestCase):
 
 class SecretsCopyTest(unittest.TestCase):
     def test_nexus_no_psk_no_azure(self) -> None:
-        a = real(disco.NEXUS_VPC)
+        a = real_analysis(disco.NEXUS_VPC)
         (q,) = SecretsScenario().questions(a, None, Profile())
         self.assertEqual(q.choices, ["none", "all"])
         self.assertNotIn("Azure", " ".join(q.notes))
@@ -241,7 +223,7 @@ class SecretsCopyTest(unittest.TestCase):
         self.assertIsNone(q.validate("all", Profile()))
 
     def test_azure_keeps_psk_and_provider_note(self) -> None:
-        a = real(disco.AZURE)
+        a = real_analysis(disco.AZURE)
         (q,) = SecretsScenario().questions(a, None, Profile())
         self.assertEqual(q.choices, ["none", "psk", "all"])
         self.assertIn("Azure VPN gateway", " ".join(q.notes))
