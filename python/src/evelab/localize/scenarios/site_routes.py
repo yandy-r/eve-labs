@@ -29,6 +29,8 @@ from dataclasses import dataclass
 from ipaddress import IPv4Address, IPv4Network
 from typing import TYPE_CHECKING
 
+from evelab.common.textutil import parse_ipv4
+
 from ..dialects.base import RenderCtx
 from ..discover.segments import host_network
 from ..errors import LocalizeError
@@ -108,13 +110,6 @@ class SiteRoute:
     net: IPv4Network
 
 
-def _addr(value: str) -> IPv4Address | None:
-    try:
-        return IPv4Address(value)
-    except ValueError:
-        return None
-
-
 def _stanza(a: Analysis, f: Fact, text: str) -> Span | None:
     d = text_index(a).dialect(f.store, f.node_id)
     if not getattr(d, "supports_stanza_delete", False):
@@ -171,7 +166,7 @@ def site_routes(a: Analysis) -> dict[str, list[SiteRoute]]:
         for g in cands:
             key = g.segment
             if key is None:
-                ip = _addr(g.value)
+                ip = parse_ipv4(g.value)
                 key = gw_owner.get(ip) if ip is not None else None
             if key is not None and any(s.key == key for s in segs):
                 out.setdefault(key, []).append(SiteRoute(f, g, net))

@@ -14,7 +14,6 @@ keys. ``None`` is rejected (TOML has no null): drop the key instead.
 from __future__ import annotations
 
 import math
-import os
 import re
 import tomllib
 from collections.abc import Mapping, Sequence
@@ -23,6 +22,7 @@ from pathlib import Path
 from typing import TypeAlias
 
 from .errors import EveLabError
+from .fsutil import atomic_write
 
 TomlValue: TypeAlias = (
     str
@@ -222,23 +222,10 @@ def dump(
     header: str | None = None,
     mode: int | None = None,
 ) -> None:
-    """Write ``data`` to ``path`` atomically (temp file + rename), UTF-8, LF newlines.
+    """Write ``data`` to ``path`` with :func:`atomic_write`, UTF-8, LF newlines.
 
     ``mode`` sets the file permission bits explicitly (e.g. ``0o600`` for files that
-    hold secrets); by default the usual umask-derived mode is used.
+    hold secrets); by default an existing file keeps its mode and owner.
     """
     text = dumps(data, header=header)
-    path = Path(path)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    fd = os.open(
-        tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666 if mode is None else mode
-    )
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
-            if mode is not None:
-                os.fchmod(handle.fileno(), mode)
-        os.replace(tmp, path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+    atomic_write(Path(path), text.encode("utf-8"), mode=mode, tag="toml")

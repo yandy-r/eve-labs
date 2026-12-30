@@ -38,7 +38,7 @@ from ipaddress import (
 )
 from typing import TYPE_CHECKING
 
-from evelab.common.textutil import mask_prefix
+from evelab.common.textutil import mask_prefix, parse_ipv4
 
 from ..model import (
     Attachment,
@@ -97,13 +97,6 @@ def host_network(fact: Fact, text: str) -> IPv4Network | None:
     try:
         return ip_network(f"{fact.value}/{prefix}", strict=False)  # type: ignore[return-value]
     except (ValueError, AddressValueError, NetmaskValueError):
-        return None
-
-
-def _addr(value: str) -> IPv4Address | None:
-    try:
-        return IPv4Address(value)
-    except (AddressValueError, ValueError):
         return None
 
 
@@ -296,7 +289,7 @@ def _ep_infos(eps: Iterable[Endpoint]) -> list[_EpInfo]:
         for f in e.facts:
             if f.kind != "ip_host":
                 continue
-            addr = _addr(f.value)
+            addr = parse_ipv4(f.value)
             if addr is None:
                 continue
             hosts.append(_Host(f, host_network(f, text), addr))
@@ -349,7 +342,7 @@ def _gateway(
         for f in cfg.parsed.facts:
             if f.kind != "ip_gateway" or f.orphan or f.id in seen:
                 continue
-            addr = _addr(f.value)
+            addr = parse_ipv4(f.value)
             if addr is None or addr not in subnet:
                 continue
             seen.add(f.id)
@@ -856,7 +849,7 @@ def build(
                         e.network_id == n and f in e.facts for e in eps if e.direct
                     ):
                         continue
-                    addr = _addr(f.value)
+                    addr = parse_ipv4(f.value)
                     if addr is not None:
                         hosts.add(int(addr) & 0xFF)
             ctx = NameContext(set(tags), octs, hosts, n)
@@ -1013,7 +1006,7 @@ def _attribute(
     for f in facts.values():
         if f.segment is not None or f.kind not in CORRELATION_KINDS:
             continue
-        addr = _addr(f.value)
+        addr = parse_ipv4(f.value)
         if addr is None:
             continue
         cands = [n for n in nets if addr in n[0]]
