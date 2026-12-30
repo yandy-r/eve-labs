@@ -1,4 +1,4 @@
-"""Shared dataclasses and enums: THE frozen contract."""
+"""Shared dataclasses and enums."""
 
 from __future__ import annotations
 

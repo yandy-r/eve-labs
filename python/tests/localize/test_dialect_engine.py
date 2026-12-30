@@ -807,7 +807,7 @@ class TestRealSidecars(unittest.TestCase):
             (f.iface, f.value, f.parent) for f in parsed.facts if f.kind == "vlan_tag"
         }
         self.assertIn(("oob-mgmt", "3", "port8"), tags)
-        # lab rework 32d9b62: one wan leg per provider (VLAN 3201/3202)
+        # one wan leg per provider (VLAN 3201/3202)
         self.assertIn(("wan1-bgw1", "3201", "port1"), tags)
         self.assertIn(("wan2-bgw2", "3202", "port2"), tags)
         self.assertIn(("t1-bgw1", "3101", "port1"), tags)

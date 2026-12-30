@@ -357,7 +357,6 @@ class TestNxosSpecifics(unittest.TestCase):
         )
         pc = parse("nxos", text)
         defs = [f for f in pc.facts if f.kind == "vlan_def"]
-        # lab rework 32d9b62: VLAN 3001 (VRF OUTSIDE) -> 3201-3202 (per provider)
         self.assertEqual(defs[0].value, "1,100-101,501-502,3101,3201-3202")
         self.assertEqual(
             defs[0].list_value, VlanList.parse("1,100-101,501-502,3101,3201-3202")

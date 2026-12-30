@@ -1,4 +1,4 @@
-"""Tests for the frozen contract in evelab.localize.model and evelab.localize.errors."""
+"""Tests for evelab.localize.model and evelab.localize.errors."""
 
 import dataclasses
 import unittest

@@ -8,7 +8,7 @@ Facts: ``sys management-ip A/len``, ``sys management-route ... gateway G``
 ``search replace-all-with { ... }`` (one ``search_list`` fact per domain), the
 FQDN suffix of ``global-settings hostname`` (``domain``), ``sys ntp servers
 replace-all-with { ... }`` (IPs or host names), ``net vlan NAME ... tag N``
-(the only tag-bearing syntax, 6.3), ``net self ... address A/len vlan NAME``,
+(the only tag-bearing syntax), ``net self ... address A/len vlan NAME``,
 ``net route ... gw G network N/len``, label words / ``(VLAN n)`` in ``#``
 comments and descriptions (cosmetic) and ``auth user`` passwords (secrets).
 

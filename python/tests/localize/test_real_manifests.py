@@ -198,7 +198,7 @@ class TestManifestRules(unittest.TestCase):
                 by_rule.setdefault(f.rule, set()).add((f.node_id, f.segment))
         self.assertIn(("75", "INET-201"), by_rule.get("sdwan.nat_static_global", set()))
         self.assertIn(("77", "INET-202"), by_rule.get("sdwan.nat_static_global", set()))
-        # lab rework 32d9b62: per-provider NAT notes, loopback aliases and routes
+        # per-provider NAT notes, loopback aliases and routes
         self.assertIn(("7", "INET-201"), by_rule.get("sdwan.fgt_nat_note_a", set()))
         self.assertIn(("8", "INET-202"), by_rule.get("sdwan.fgt_nat_note_b", set()))
         self.assertIn(("7", "INET-202"), by_rule.get("sdwan.fgt_lo_alias_nat", set()))

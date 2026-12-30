@@ -14,7 +14,7 @@ Seen in the real labs (docker node configs and ``*_cfgs`` sidecars)::
     cat > /etc/resolv.conf << EOF
 
 Also supported (common in Linux images): ``ip link add link P name P.N type
-vlan id N`` / ``vconfig add P N`` (the only tag-bearing syntax, 6.3), ``nmcli``
+vlan id N`` / ``vconfig add P N`` (the only tag-bearing syntax), ``nmcli``
 ``ipv4.addresses/gateway/dns`` and ``ip4/gw4``, netplan heredocs
 (``addresses``, ``gateway4``, ``via``, ``to``, nameserver lists, ``search``)
 and ``/etc/network/interfaces`` heredocs (``address``, ``netmask``,
@@ -185,7 +185,7 @@ class LinuxSh(ContextRulesMixin, RuleDialect):
             r"\becho[ \t]+[\"']?(?P<v>IPV4)[ \t]+\S.*>[ \t]*/etc/hosts\b",
             "ip_host",
         ),
-        # ---- VLAN links (the only tag-bearing syntax, 6.3)
+        # ---- VLAN links (the only tag-bearing syntax)
         PatternRule(
             "linuxsh.vlan_link_name",
             _IP + r"l(?:ink)?[ \t]+add\b(?=.*[ \t]type[ \t]+vlan\b).*?[ \t]name"
