@@ -460,5 +460,37 @@ class SdwanTests(TreeCase):
         self.assertEqual(out.count("[9.9.9.9 map.dns]"), 1, out)
 
 
+class SavePlanTests(TreeCase):
+    """A plan file holds one lab: --save-plan with several is a usage error."""
+
+    labs = (SDWAN, AZURE)
+
+    def test_several_labs_rejected_before_any_work(self) -> None:
+        plan_file = self.t.tmp / "plan.json"
+        answers_file = self.t.tmp / "answers.toml"
+        before = self.t.snapshot()
+        flags = ("--save-plan", str(plan_file), "--save-answers", str(answers_file))
+        common = ("--allow-unpinned", "--non-interactive", "--yes", *flags)
+        for cmd in ("run", "plan", "apply"):
+            for labs in (("--all",), ("--lab", SDWAN, "--lab", AZURE)):
+                with self.subTest(cmd=cmd, labs=labs):
+                    code, out, err = self.t.run(cmd, *labs, *common)
+                    self.assertEqual(code, 1, out + err)
+                    self.assertIn("USAGE: --save-plan", err)
+                    self.assertEqual(out, "")
+                    self.assertFalse(plan_file.exists())
+                    self.assertFalse(answers_file.exists())
+                    self.assertFalse((self.t.root / ".localize").exists())
+                    self.assertEqual(self.t.snapshot(), before)
+
+    def test_unreadable_second_lab_still_counts(self) -> None:
+        self.t.labs[AZURE].write_text("not xml", encoding="utf-8")
+        plan_file = self.t.tmp / "plan.json"
+        code, out, err = self.t.run("plan", "--all", "--save-plan", str(plan_file))
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("USAGE: --save-plan", err)
+        self.assertFalse(plan_file.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -151,7 +151,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--save-secrets", action="store_true", help="write secrets into answers"
     )
     g.add_argument("--plan", type=Path, metavar="FILE", help="apply a saved plan")
-    g.add_argument("--save-plan", type=Path, metavar="FILE")
+    g.add_argument(
+        "--save-plan", type=Path, metavar="FILE", help="save the plan (one lab only)"
+    )
     g = groups.behaviour
     g.add_argument("--allow-unpinned", action="store_true")
     g.add_argument("--scope", metavar="NAME[,..]", help="restrict edited scopes")
@@ -1145,8 +1147,12 @@ def do_apply(
 
 
 def _labs_ctx(sess: Session, *, default_all: bool = False) -> list[LabCtx]:
+    return _load_labs(sess, select_labs(sess, default_all=default_all))
+
+
+def _load_labs(sess: Session, paths: Iterable[Path]) -> list[LabCtx]:
     out: list[LabCtx] = []
-    for path in select_labs(sess, default_all=default_all):
+    for path in paths:
         lc = load_lab(sess, path)
         if lc.error:
             sess.ui.error(lc.error)
@@ -1218,7 +1224,13 @@ def cmd_run(sess: Session) -> None:
     if sess.cmd == "apply" and a.plan is not None:
         return cmd_apply_saved(sess)
     write = _will_write(sess)
-    labs = _labs_ctx(sess)
+    paths = select_labs(sess)
+    if a.save_plan is not None and len(paths) > 1:
+        raise LocalizeError(
+            f"--save-plan holds one lab's plan, but {len(paths)} labs are selected",
+            code="USAGE",
+        )
+    labs = _load_labs(sess, paths)
     queued: list[tuple[LabCtx, Plan, Answers, planner.PlanOptions]] = []
     json_out: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
@@ -1271,7 +1283,7 @@ def cmd_run(sess: Session) -> None:
                 _show_plan(sess, lc, plan)
         if plan.blocked:
             sess.code(2)
-        if a.save_plan is not None and len(labs) == 1:
+        if a.save_plan is not None:
             a.save_plan.write_text(planner.dumps_plan(plan) + "\n", encoding="utf-8")
             if not a.json:
                 ui.out(f"Plan saved to {a.save_plan}")

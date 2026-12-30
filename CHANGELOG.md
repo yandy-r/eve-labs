@@ -34,6 +34,8 @@ publishes that section as the GitHub Release notes.
   leftover `server.qcow2`, which could belong to another Ubuntu version.
 - eve-localize apply (including `--out` copies) uses the same sidecar directories as discovery:
   it follows the manifest `sidecar_dirs` and no longer picks up another lab's `_cfgs` folder.
+- eve-localize rejects `--save-plan` when more than one lab is selected, before doing any work.
+  It used to write no plan file and say nothing.
 - `fix-lab-permissions.sh` keeps the exec bit on `scripts/eve-localize` and
   `scripts/eve-analyze`. If an earlier run already cleared it, see "Host maintenance" in the
   README for the one-time fix.
