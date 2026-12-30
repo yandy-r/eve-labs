@@ -1115,7 +1115,11 @@ def _write_temp(
         for d in missing:
             os.chown(d, *owner)
     return stage_write(
-        dest, data, mode=0o644 if mode is None else mode, owner=owner, tag="localize"
+        dest,
+        data,
+        mode=0o644 if mode is None else mode,
+        owner=owner,
+        tag=f"localize-{run_id}",
     )
 
 

@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -641,6 +642,40 @@ class GitStateTest(unittest.TestCase):
         self.assertEqual(codes.get("DIRTY"), "warn")
         strict = ap.ApplyOptions(**{**self.opts.__dict__, "require_clean": True})
         self.assertIn("DIRTY", blocking(ap.preflight([plan], strict)))
+
+    def test_default_peers_are_the_tracked_labs_only(self) -> None:
+        self.env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
+        twin = self.env.dir / "twin.unl"  # same lab id
+        shutil.copy(self.env.lab, twin)
+        opts = replace(self.opts, check_labs_peers=None)
+        before = self.env.lab.read_bytes()
+        subprocess.run(["git", "-C", str(self.env.dir), "add", twin.name], check=True)
+        rec = ap.apply_plans([self.env.plan()], opts)
+        self.assertFalse(rec.ok)
+        self.assertEqual(self.env.lab.read_bytes(), before)
+        subprocess.run(
+            ["git", "-C", str(self.env.dir), "rm", "-q", "--cached", twin.name],
+            check=True,
+        )
+        rec = ap.apply_plans([self.env.plan()], opts)
+        self.assertTrue(rec.ok, rec.findings)
+
+    def test_write_temp_gives_new_dirs_and_file_the_owner_as_root(self) -> None:
+        dest = self.env.tmp / "out" / "sub" / "a.unl"
+        with (
+            mock.patch("evelab.localize.apply.is_root", return_value=True),
+            mock.patch("evelab.common.fsutil.is_root", return_value=True),
+            mock.patch("evelab.localize.apply.os.chown") as chown,
+            mock.patch("evelab.common.fsutil.os.fchown") as fchown,
+        ):
+            tmp = ap._write_temp(dest, b"x", 0o640, (33, 33), "run1")
+        self.assertEqual(
+            {c.args for c in chown.call_args_list},
+            {(dest.parent, 33, 33), (dest.parent.parent, 33, 33)},
+        )
+        fchown.assert_called_once_with(mock.ANY, 33, 33)
+        self.assertFalse(dest.exists())
+        self.assertEqual(tmp.stat().st_mode & 0o7777, 0o640)
 
     def test_own_localization_counts_clean(self) -> None:
         self.env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
