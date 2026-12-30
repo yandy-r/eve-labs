@@ -168,6 +168,10 @@ snmp-server user cartio-snmp CARTIO-RO v3 auth sha <auth> priv aes <priv>
 
 acc-a keeps only SNMPv2c with community `public` on purpose, for the failing checks.
 
+Saving configs from the running lab in EVE captures these accounts, hashes and SNMPv3 passwords
+included. Before you commit such a save, remove every `cartio*` user line from the embedded
+configs. `make test` fails while one is left, but it runs at push time, so check before you commit.
+
 ## ctrl and store-b (after first boot)
 
 Both are Ubuntu 24.04 server VMs (`images/linux`) with no startup config.

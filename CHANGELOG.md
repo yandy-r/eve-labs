@@ -33,3 +33,8 @@ publishes that section as the GitHub Release notes.
 - `fix-lab-permissions.sh` keeps the exec bit on `scripts/eve-localize` and
   `scripts/eve-analyze`. If an earlier run already cleared it, see "Host maintenance" in the
   README for the one-time fix.
+
+### Security
+
+- Cartio lab: removed the collector accounts from the saved startup configs. Add them after first
+  boot as described in `labs/cartio/README.md`; a test now rejects saves that contain them.
