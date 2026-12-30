@@ -222,6 +222,16 @@ class MinilabManifestTest(unittest.TestCase):
         data.update(extra)
         return manifest_mod.parse(data)
 
+    def test_canonical_scope_pin(self) -> None:
+        data = {
+            "schema": 1,
+            "lab": "l2lab.unl",
+            "lab_id": "6f2b9b52-2a3e-5e64-9a8b-1a7a2d1e1c0d",
+            "canonical_scope": "alt",
+        }
+        a = analyse(minilab("l2lab"), manifest_mod.parse(data))
+        self.assertEqual(seg(a, "EXT-MGMT").schemes[0].tag, 11)
+
     def test_pins(self) -> None:
         a = analyse(minilab("l2lab"), self.manifest())
         oob = seg(a, "OOB")
