@@ -17,14 +17,19 @@ from evelab.common.unl import RawLab
 
 LAB = REPO_ROOT / "labs" / "cartio" / "cartio_test_lab.unl"
 ACCOUNT = re.compile(
-    r"^\s*(?:(?:username|createUser|usmUser|snmp-server\s+user)\s+[\"']?"
-    r"|net-snmp-create-v3-user\s.*\s)(cartio[\w-]*)",
+    r"^\s*(?:username|createUser|usmUser|snmp-server\s+user)\s+[\"']?(cartio[\w-]*)",
     re.IGNORECASE | re.MULTILINE,
+)
+# The user is the last argument. Match only there, so a passphrase that starts with
+# "cartio" is never taken for the account and printed.
+NET_SNMP_USER = re.compile(
+    r"\bnet-snmp-create-v3-user[ \t].*[ \t][\"']?(cartio[\w-]*)[\"']?[ \t]*(?:$|[;&|>])",
+    re.MULTILINE,
 )
 
 
 def accounts(text: str) -> list[str]:
-    return ACCOUNT.findall(text)
+    return ACCOUNT.findall(text) + NET_SNMP_USER.findall(text)
 
 
 class CartioCredentialsTest(unittest.TestCase):
@@ -39,6 +44,10 @@ class CartioCredentialsTest(unittest.TestCase):
             "snmp-server group CARTIO-RO v3 priv read CARTIO-RO\n"
         )
         self.assertEqual(accounts(text), ["cartio-ro", "cartio"] + ["cartio-snmp"] * 3)
+
+    def test_passphrase_is_not_reported_as_an_account(self) -> None:
+        text = "net-snmp-create-v3-user -ro -a SHA -A cartio-pass -x AES -X x admin\n"
+        self.assertEqual(accounts(text), [])
 
     def test_saved_configs_have_no_collector_accounts(self) -> None:
         lab = RawLab.from_bytes(LAB.read_bytes(), LAB)
