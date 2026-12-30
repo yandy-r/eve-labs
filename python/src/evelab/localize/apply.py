@@ -782,13 +782,14 @@ def _peers(plan: Plan, opts: ApplyOptions, dest: Path) -> list[Path]:
 def _stage(changes: Changes, tmp: Path, lab_path: Path) -> Path:
     """Write the new lab plus its sidecar dirs into ``tmp``; return the lab path."""
     staged_lab = tmp / lab_path.name
-    staged_lab.write_bytes(changes.unl.after)
     dirs = set(_lab_sidecar_dirs(lab_path))
     dirs.update(f.path.parent for f in changes.files if f.kind == "sidecar")
     for d in dirs:
         target = _copy_dest(d, lab_path, tmp)
         if d.is_dir():
             shutil.copytree(d, target, dirs_exist_ok=True)
+    # after the copies: a manifest dir may be the lab's own directory
+    staged_lab.write_bytes(changes.unl.after)
     for fc in changes.files:
         if fc.kind == "sidecar":
             dest = _copy_dest(fc.path, lab_path, tmp)

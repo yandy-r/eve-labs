@@ -359,6 +359,12 @@ class ApplyResolutionTests(unittest.TestCase):
         self.assertGreater(len(want), 1)
         self.assertEqual(self._copy(env), (want, want))
 
+    def test_lab_dir_as_manifest_dir_keeps_the_staged_lab(self) -> None:
+        env = Env(self)
+        self._pin(env, ".")
+        written, _ = self._copy(env)
+        self.assertIn("basic.unl", written)
+
     def test_mirror_in_manifest_dir_is_validated(self) -> None:
         env = Env(self)
         (env.dir / "basic_cfgs").rename(env.dir / "saved")
