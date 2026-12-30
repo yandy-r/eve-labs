@@ -458,7 +458,7 @@ class ApplyTest(unittest.TestCase):
         env = Env(self)
         plan = self.full_plan(env)
         before = {p: p.read_bytes() for p in env.dir.rglob("*") if p.is_file()}
-        rec = ap.apply_plans([plan], env.opts(rescan=lambda staged, p: 2))
+        rec = ap.apply_plans([plan], env.opts(rescan=lambda staged, p: env.edits[:2]))
         self.assertEqual(rec.labs[0].status, "failed")
         self.assertEqual(rec.exit_code, 5)
         self.assertIn("VALIDATION_RESCAN", [f.code for f in rec.findings])

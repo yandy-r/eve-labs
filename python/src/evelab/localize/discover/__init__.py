@@ -30,7 +30,6 @@ class AnalyseOptions:
     """Knobs for :func:`analyse` (all default to the documented behaviour)."""
 
     include_outliers: bool = False  # outlier endpoints join their scheme
-    canonical_scope: str | None = None  # overrides manifest canonical_scope
 
 
 @dataclass
@@ -179,7 +178,6 @@ def discover(
         texts,
         lab_stem=lab.path.stem if lab.path else "lab",
         manifest=manifest,
-        canonical_scope=opts.canonical_scope,
         include_outliers=opts.include_outliers,
     )
     findings.extend(build.findings)

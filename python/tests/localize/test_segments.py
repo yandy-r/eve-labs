@@ -6,7 +6,7 @@ import unittest
 from ipaddress import IPv4Address, IPv4Network
 
 from evelab.localize import manifest as manifest_mod
-from evelab.localize.discover import AnalyseOptions, analyse, discover, inventory, names
+from evelab.localize.discover import analyse, discover, inventory, names
 from evelab.localize.discover.segments import normalise_key
 from evelab.localize.model import Analysis, Confidence, Fact, Segment
 
@@ -94,10 +94,6 @@ class MinilabSegmentsTest(unittest.TestCase):
             self.assertEqual(sch.subnet, NET("192.0.2.0/24"))
             self.assertEqual(sch.gateway, ADDR("192.0.2.1"))
         self.assertEqual(s.schemes[0].tag, 10)  # canonical: most nodes boot startup
-
-    def test_canonical_scope_option(self) -> None:
-        a = analyse(minilab("l2lab"), None, AnalyseOptions(canonical_scope="alt"))
-        self.assertEqual(seg(a, "EXT-MGMT").schemes[0].tag, 11)
 
     def test_merge_rule_c_vlan_name(self) -> None:
         s = seg(self.a, "SRV-NET")
@@ -225,6 +221,16 @@ class MinilabManifestTest(unittest.TestCase):
         }
         data.update(extra)
         return manifest_mod.parse(data)
+
+    def test_canonical_scope_pin(self) -> None:
+        data = {
+            "schema": 1,
+            "lab": "l2lab.unl",
+            "lab_id": "6f2b9b52-2a3e-5e64-9a8b-1a7a2d1e1c0d",
+            "canonical_scope": "alt",
+        }
+        a = analyse(minilab("l2lab"), manifest_mod.parse(data))
+        self.assertEqual(seg(a, "EXT-MGMT").schemes[0].tag, 11)
 
     def test_pins(self) -> None:
         a = analyse(minilab("l2lab"), self.manifest())

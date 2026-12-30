@@ -67,7 +67,6 @@ from evelab.common.unl import (
 )
 
 from .errors import (
-    BlockedError,
     ConflictError,
     LabParseError,
     LocalizeError,
@@ -104,7 +103,7 @@ _SIDECAR_RE = re.compile(r"^(\d+)_(.+)\.txt$")
 _LAB_TAG = re.compile(rb"<lab(?=[\s/>])[^>]*>")
 _ID_ATTR = re.compile(rb"(?<=\s)id\s*=\s*(?:\"([^\"<]*)\"|'([^'<]*)')")
 
-RescanHook = Callable[[Path, Plan], "Sequence[Edit] | int"]
+RescanHook = Callable[[Path, Plan], "Sequence[Edit]"]
 LabStatus = Literal["localized", "unchanged", "skipped", "failed", "untouched"]
 
 
@@ -120,8 +119,8 @@ class ApplyOptions:
     Host probe roots (``proc``, ``tmp_root``, ``docker_names``) exist so tests
     can inject fakes; ``rescan`` is the re-scan idempotency hook: called
     with the staged lab path and the plan, it must return the
-    residual edits (or their count) of analyse + build_plan with the same
-    answers; anything but zero rolls the lab back.  It may also raise
+    residual edits of analyse + build_plan with the same answers; any edit
+    rolls the lab back.  It may also raise
     :class:`ValidationError` (e.g. schemes differ from the targets).
     """
 
@@ -819,17 +818,13 @@ def _validate_all(
             except ValidationError as exc:
                 found.append(_err("VALIDATION_RESCAN", str(exc), exc.refs))
             else:
-                n = residual if isinstance(residual, int) else len(residual)
-                if n:
-                    refs = (
-                        []
-                        if isinstance(residual, int)
-                        else [getattr(e, "id", str(e)) for e in residual][:20]
-                    )
+                if residual:
+                    refs = [getattr(e, "id", str(e)) for e in residual][:20]
                     found.append(
                         _err(
                             "VALIDATION_RESCAN",
-                            f"re-scan of the written lab still plans {n} edit(s)",
+                            "re-scan of the written lab still plans "
+                            f"{len(residual)} edit(s)",
                             refs,
                         )
                     )
@@ -1181,7 +1176,7 @@ def _apply_one(
         return res
     try:
         changes = build_changes(plan, opts, avoid_ids=entries.keys())
-    except (ConflictError, BlockedError) as exc:
+    except ConflictError as exc:
         res.findings.append(Finding(exc.code, "conflict", str(exc), exc.refs))
         res.error, res.exit_code = str(exc), 2
         return res

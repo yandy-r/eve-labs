@@ -237,7 +237,6 @@ class ErrorTests(unittest.TestCase):
             errors.LabParseError,
             errors.UnsupportedLayout,
             errors.PreconditionError,
-            errors.BlockedError,
             errors.ConflictError,
             errors.ValidationError,
         ]
@@ -260,7 +259,6 @@ class ErrorTests(unittest.TestCase):
     def test_exit_codes(self) -> None:
         self.assertEqual(errors.PreconditionError.exit_code, 4)
         self.assertEqual(errors.ValidationError.exit_code, 5)
-        self.assertEqual(errors.BlockedError.exit_code, 2)
         self.assertEqual(errors.ConflictError.exit_code, 2)
         self.assertEqual(errors.LabParseError.exit_code, 1)
 

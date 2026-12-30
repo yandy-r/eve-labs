@@ -42,7 +42,7 @@ from evelab.common.console import (
     visible_len,
 )
 
-from .model import Edit, Plan, Segment, TextEdit
+from .model import Edit, Plan, Segment
 
 __all__ = [
     "UI",
@@ -242,25 +242,6 @@ def render_plan_summary(plan: Plan, *, style: StyleFn = _plain) -> list[str]:
 # --------------------------------------------------------------------------
 # Diff rendering
 # --------------------------------------------------------------------------
-
-
-def apply_text_edits(text: str, edits: Sequence[TextEdit]) -> str:
-    """Apply non-overlapping :class:`TextEdit`s to ``text``.
-
-    Raises ``ValueError`` on overlap, out-of-range spans or ``old`` mismatch.
-    """
-    out: list[str] = []
-    pos = 0
-    for te in sorted(edits, key=lambda t: (t.start, t.end)):
-        if te.start < pos or te.end < te.start or te.end > len(text):
-            raise ValueError(f"bad or overlapping edit span {te.start}:{te.end}")
-        if text[te.start : te.end] != te.old:
-            raise ValueError(f"edit at {te.start}:{te.end} does not match old text")
-        out.append(text[pos : te.start])
-        out.append(te.new)
-        pos = te.end
-    out.append(text[pos:])
-    return "".join(out)
 
 
 def unified_diff(

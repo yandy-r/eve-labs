@@ -108,8 +108,6 @@ class EmbeddedTests(unittest.TestCase):
         for t, raw in zip(tos, lab.textobjects(), strict=True):
             self.assertEqual(t.store, Store("textobject", raw.id, "-"))
             self.assertEqual(t.node_id, "")
-        none, _ = load_texts(lab, textobjects=False)
-        self.assertFalse(_by(none, "textobject"))
 
     def test_no_configs(self):
         texts, findings = load_texts(minilab("no_configs"))

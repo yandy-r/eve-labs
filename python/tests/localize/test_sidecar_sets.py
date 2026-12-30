@@ -334,9 +334,9 @@ class ApplyResolutionTests(unittest.TestCase):
                 p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()
             }
 
-        def rescan(lab: Path, _plan: object) -> int:
+        def rescan(lab: Path, _plan: object) -> list[object]:
             staged.update(names(lab.parent))
-            return 0
+            return []
 
         rec = ap.apply_plans([env.plan()], env.opts(out_dir=out, rescan=rescan))
         self.assertTrue(rec.ok, rec.findings)

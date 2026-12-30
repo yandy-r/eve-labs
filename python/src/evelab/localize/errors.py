@@ -7,7 +7,6 @@ common modules (``unl``, ``codec``, ``tomlw`` ...) raise the shared classes, and
 """
 
 from evelab.common.errors import (
-    BlockedError,
     ConflictError,
     EveLabError,
     LabParseError,
@@ -19,7 +18,6 @@ from evelab.common.errors import (
 LocalizeError = EveLabError
 
 __all__ = [
-    "BlockedError",
     "ConflictError",
     "EveLabError",
     "LabParseError",

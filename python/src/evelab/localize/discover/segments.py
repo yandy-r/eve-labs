@@ -648,7 +648,6 @@ def build(
     *,
     lab_stem: str,
     manifest: Manifest | None = None,
-    canonical_scope: str | None = None,
     include_outliers: bool = False,
 ) -> SegmentBuild:
     """Group clouds into segments, compute schemes and attribute facts."""
@@ -658,7 +657,7 @@ def build(
     units = _units(topo, traces, manifest)
     groups = _merge(units, manifest, findings)
     outlier_pins = {(o.scope, o.node) for o in (manifest.outliers if manifest else [])}
-    canonical = canonical_scope or (manifest.canonical_scope if manifest else None)
+    canonical = manifest.canonical_scope if manifest else None
     if canonical is None:
         counts = Counter(topo.active_scope.values())
         canonical = counts.most_common(1)[0][0] if counts else "startup"
