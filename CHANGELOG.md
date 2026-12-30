@@ -37,6 +37,8 @@ publishes that section as the GitHub Release notes.
 - `images/linux/build.sh` takes the Ubuntu codename from `UBUNTU_VERSION`, so `UBUNTU_VERSION=26.04`
   alone no longer builds 24.04. It stops with an error when a 24.04 or 26.04 version or
   codename is paired with another release.
+- `images/linux/build.sh` no longer builds from a partially downloaded Ubuntu image. It checks the
+  cached or new download against Ubuntu's `SHA256SUMS` and stops if a download doesn't match.
 - eve-localize apply (including `--out` copies) uses the same sidecar directories as discovery:
   it follows the manifest `sidecar_dirs` and no longer picks up another lab's `_cfgs` folder.
 - eve-localize rejects `--save-plan` when more than one lab is selected, before doing any work.
