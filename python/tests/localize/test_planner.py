@@ -5,12 +5,8 @@ Real labs are only read; anything that writes works on temp copies.
 
 from __future__ import annotations
 
-import atexit
-import shutil
-import tempfile
 import unittest
 from ipaddress import IPv4Address, IPv4Network
-from pathlib import Path
 
 from evelab.common.codec import decode_blob
 from evelab.common.unl import RawLab
@@ -26,6 +22,7 @@ from evelab.localize.scenarios.base import (
 )
 
 from . import disco
+from .disco import copy_real, write_changes
 from .labfiles import minilab_path
 
 NET = IPv4Network
@@ -63,25 +60,6 @@ def new_texts(plan: Plan, lab: RawLab) -> dict[tuple[str, str], str]:
         if fc.kind == "sidecar":
             out[("sidecar", fc.path.name)] = fc.after.decode("utf-8")
     return out
-
-
-def copy_real(stem: str) -> Path:
-    src = disco.real_path(stem)
-    assert src is not None
-    tmp = Path(tempfile.mkdtemp(prefix="evelab-localize-t18-"))
-    atexit.register(shutil.rmtree, tmp, True)  # suite-wide temp copy
-    dst = tmp / src.name
-    shutil.copyfile(src, dst)
-    for d in src.parent.iterdir():
-        if d.is_dir() and d.name.startswith(stem) and d.name.endswith("_cfgs"):
-            shutil.copytree(d, tmp / d.name)
-    return dst
-
-
-def write_changes(plan: Plan, lab: RawLab) -> None:
-    ch = apply.build_changes(plan, apply.ApplyOptions(), lab=lab)
-    for fc in ch.files:
-        fc.dest.write_bytes(fc.after)
 
 
 class SwapTest(unittest.TestCase):
