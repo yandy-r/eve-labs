@@ -8,6 +8,7 @@ both), set-relative ``[sidecar_map]`` keys, exact-stem-only discovery, per-set
 
 from __future__ import annotations
 
+import shutil
 import tomllib
 import unittest
 from collections import Counter
@@ -15,15 +16,16 @@ from pathlib import Path
 
 from evelab.common.codec import decode_blob, encode_blob
 from evelab.common.unl import RawLab, splice
+from evelab.localize import apply as ap
 from evelab.localize import manifest as M
 from evelab.localize.apply import Changes, FileChange, _mirror_findings
-from evelab.localize.apply import _sidecar_dirs as apply_sidecar_dirs
 from evelab.localize.cli import _store_line
 from evelab.localize.discover import analyse
 from evelab.localize.manifest import Manifest
 from evelab.localize.stores import find_sidecar_dirs, load_texts
 
 from .labfiles import minilab_path
+from .test_apply import Env
 
 SET = "alt-scheme"  # the configset of the basic minilab (nodes 1 and 2)
 BAD = ("warn", "conflict", "blocker", "error")
@@ -281,10 +283,11 @@ class CheckTests(unittest.TestCase):
 class WritePathTests(unittest.TestCase):
     def test_apply_dirs_include_sets(self) -> None:
         path = _with_set()
-        names = [
-            d.relative_to(path.parent).as_posix() for d in apply_sidecar_dirs(path)
-        ]
-        self.assertEqual(names, ["basic_cfgs", f"basic_cfgs/{SET}"])
+        out = path.parent / "out"
+        dests = {
+            dest.relative_to(out).as_posix() for _, dest in ap._copy_targets(path, out)
+        }
+        self.assertLessEqual({"basic_cfgs", f"basic_cfgs/{SET}"}, dests)
 
     def _mirror_codes(self, set_file: str, node_id: str, scope: str) -> list[str]:
         """Edit node ``node_id``'s ``scope`` blob; a set sidecar holds its old bytes."""
@@ -311,6 +314,77 @@ class WritePathTests(unittest.TestCase):
     def test_set_sidecar_mirror_of_its_configset_is_validated(self) -> None:
         codes = self._mirror_codes("1_rtr1.txt", "1", f"cs:{SET}")
         self.assertEqual(codes, ["VALIDATION_MIRROR"])
+
+
+class ApplyResolutionTests(unittest.TestCase):
+    """apply resolves sidecar dirs like discovery (YAN-3835)."""
+
+    def _pin(self, env: Env, *dirs: str) -> None:
+        man = _manifest(env.raw, sidecar_dirs=list(dirs))
+        M.manifest_path_for(env.lab).write_text(M.dumps(man), encoding="utf-8")
+
+    def _copy(self, env: Env) -> tuple[set[str], set[str]]:
+        """Files written by an ``--out`` run, and files in its staged tree."""
+        env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
+        out = env.tmp / "out"
+        staged: set[str] = set()
+
+        def names(root: Path) -> set[str]:
+            return {
+                p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()
+            }
+
+        def rescan(lab: Path, _plan: object) -> int:
+            staged.update(names(lab.parent))
+            return 0
+
+        rec = ap.apply_plans([env.plan()], env.opts(out_dir=out, rescan=rescan))
+        self.assertTrue(rec.ok, rec.findings)
+        return names(out), staged
+
+    def test_other_labs_exact_dir_is_not_copied(self) -> None:
+        env = Env(self)
+        shutil.copyfile(env.lab, env.dir / "basic-dmz.unl")
+        (env.dir / "basic_cfgs").rename(env.dir / "basic-dmz_cfgs")
+        self.assertEqual(find_sidecar_dirs(env.lab, None).dirs, [])
+        self.assertEqual(self._copy(env), ({"basic.unl"}, {"basic.unl"}))
+
+    def test_manifest_dirs_are_copied(self) -> None:
+        env = Env(self)
+        (env.dir / "basic_cfgs").rename(env.dir / "saved")
+        self._pin(env, "saved")
+        want = {"basic.unl"} | {
+            f"saved/{p.name}" for p in (env.dir / "saved").iterdir()
+        }
+        self.assertGreater(len(want), 1)
+        self.assertEqual(self._copy(env), (want, want))
+
+    def test_mirror_in_manifest_dir_is_validated(self) -> None:
+        env = Env(self)
+        (env.dir / "basic_cfgs").rename(env.dir / "saved")
+        self._pin(env, "saved")
+        (env.dir / "saved" / "1_rtr1.txt").write_bytes(_blob(env.raw, "1", "startup"))
+        env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
+        rec = ap.apply_plans([env.plan()], env.opts())
+        self.assertEqual(rec.exit_code, 5)
+        self.assertIn("VALIDATION_MIRROR", [f.code for f in rec.findings])
+
+    def test_invalid_manifest_blocks_before_writing(self) -> None:
+        for copy in (False, True):
+            with self.subTest(copy=copy):
+                env = Env(self)
+                env.blob("startup", "1", "dot1Q 1240", "dot1Q 1250")
+                M.manifest_path_for(env.lab).write_text("schema = 99\n")
+                before = env.lab.read_bytes()
+                out = env.tmp / "out"
+                opts = env.opts(out_dir=out if copy else None)
+                pf = ap.preflight([env.plan()], opts)
+                self.assertIn("MANIFEST_INVALID", [f.code for f in pf])
+                rec = ap.apply_plans([env.plan()], opts)
+                self.assertEqual(rec.labs[0].status, "skipped")
+                self.assertEqual(rec.exit_code, 4)
+                self.assertEqual(env.lab.read_bytes(), before)
+                self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":
